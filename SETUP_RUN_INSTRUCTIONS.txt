@@ -1,0 +1,188 @@
+============================================================
+  VISTARA ERP — Full-Stack Setup & Run Instructions
+============================================================
+
+Prerequisites
+-------------
+- Node.js >= 18
+- MySQL Server (running on localhost:3306)
+- npm (comes with Node.js)
+
+
+==========================
+  1. DATABASE SETUP
+==========================
+
+1. Open MySQL (command line or GUI like MySQL Workbench).
+
+2. Create the database:
+
+       CREATE DATABASE erp_db;
+
+3. (Optional) Create a dedicated user or use root.
+
+
+==========================
+  2. BACKEND (Server)
+==========================
+
+1. Open a terminal in the Server/ folder.
+
+2. Create a .env file (copy from .env.example):
+
+       copy .env.example .env
+
+3. Edit .env and set your MySQL password and JWT secrets:
+
+       DB_PASSWORD=your_mysql_root_password
+       JWT_ACCESS_SECRET=your_access_secret_here
+       JWT_REFRESH_SECRET=your_refresh_secret_here
+
+   (Generate strong JWT secrets with: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
+
+4. Install dependencies:
+
+       npm install
+
+5. Start the backend:
+
+       npm run dev
+
+   The server will start on http://localhost:5000.
+   Tables are auto-created in MySQL on first run.
+
+
+==========================
+  3. FRONTEND (Client)
+==========================
+
+1. Open a second terminal in the Client/ folder.
+
+2. Install dependencies:
+
+       npm install
+
+3. Start the frontend dev server:
+
+       npm run dev
+
+   The app opens at http://localhost:5173.
+   API calls to /api are proxied to the backend automatically.
+
+
+==========================
+  4. CREATE AN ADMIN USER
+==========================
+
+After both servers are running, create an admin account:
+
+Option A — Using curl (cmd/PowerShell):
+
+    curl -X POST http://localhost:5000/api/auth/register -H "Content-Type: application/json" -d "{\"name\":\"Admin\",\"email\":\"admin@vistara.com\",\"password\":\"password123\",\"role\":\"admin\"}"
+
+Option B — Using PowerShell's Invoke-RestMethod:
+
+    Invoke-RestMethod -Uri http://localhost:5000/api/auth/register -Method Post -ContentType "application/json" -Body '{"name":"Admin","email":"admin@vistara.com","password":"password123","role":"admin"}'
+
+
+==========================
+  5. LOGIN
+==========================
+
+Open http://localhost:5173/login and sign in with:
+
+    Email:    admin@vistara.com
+    Password: password123
+
+
+==========================
+  PROJECT STRUCTURE
+==========================
+
+ERP Backend/
+├── Client/          — React 19 + Vite 8 + Tailwind v4 frontend
+│   ├── src/
+│   │   ├── App.jsx          — Routing + auth guard
+│   │   ├── Login.jsx        — Login form
+│   │   ├── Home.jsx         — Dashboard overview
+│   │   ├── Dashboard.jsx    — Analytics & reports
+│   │   ├── Header.jsx       — Top navbar
+│   │   ├── Sidebar.jsx      — Navigation sidebar
+│   │   └── services/api.js  — API client with auth
+│   └── vite.config.js       — Dev proxy to backend
+│
+└── Server/          — Node.js + Express + MySQL backend
+    ├── server.js            — Entry point
+    ├── controllers/         — Route handlers
+    ├── models/              — Sequelize models (10 tables)
+    ├── routes/              — Express routers (9 resource groups)
+    ├── middleware/           — Auth, validation, rate-limit, sanitize
+    ├── validators/          — Joi schemas
+    ├── utils/               — Logger, pagination, tokens, errors
+    └── config/              — DB config + Sequelize instance
+
+
+==========================
+  AVAILABLE API ENDPOINTS
+==========================
+
+  POST   /api/auth/register     Create account
+  POST   /api/auth/login        Sign in
+  POST   /api/auth/refresh      Refresh tokens
+  GET    /api/auth/me           Get current user
+  POST   /api/auth/logout       Sign out
+
+  GET    /api/customers         List customers (paginated)
+  POST   /api/customers         Create customer
+  GET    /api/customers/:id     Get single customer
+  PATCH  /api/customers/:id     Update customer
+  DELETE /api/customers/:id     Deactivate (admin)
+
+  GET    /api/appointments      List appointments
+  POST   /api/appointments      Book appointment
+  PATCH  /api/appointments/:id  Update status
+  PATCH  /api/appointments/:id/cancel  Cancel
+
+  GET    /api/invoices          List invoices
+  POST   /api/invoices          Create invoice
+  GET    /api/invoices/:id      Get invoice detail
+  PATCH  /api/invoices/:id      Update (admin)
+
+  GET    /api/inventory         List products
+  POST   /api/inventory         Add product (admin)
+  PATCH  /api/inventory/:id     Update product (admin)
+  DELETE /api/inventory/:id     Remove product (admin)
+
+  GET    /api/services          List services
+  POST   /api/services          Create service (admin)
+  PATCH  /api/services/:id      Update service (admin)
+  DELETE /api/services/:id      Delete service (admin)
+
+  GET    /api/staff             List staff
+  POST   /api/staff             Add staff (admin)
+  GET    /api/staff/:id         Get staff member
+  PATCH  /api/staff/:id         Update staff (admin)
+  POST   /api/staff/:id/attendance  Mark attendance
+  GET    /api/staff/:id/performance  Get performance
+
+  GET    /api/dashboard         Today's summary (admin)
+  GET    /api/reports/sales     Sales summary (admin)
+  GET    /api/reports/revenue/monthly  Monthly revenue (admin)
+  GET    /api/reports/services/top     Top services (admin)
+  GET    /api/reports/staff/performance  Staff performance (admin)
+
+
+==========================
+  USEFUL COMMANDS
+==========================
+
+  Backend:
+    npm run dev          — Start with auto-restart (nodemon)
+    npm start            — Start without auto-restart
+    npm test             — Run tests (vitest)
+    npm run migrate      — Run Sequelize migrations
+
+  Frontend:
+    npm run dev          — Start Vite dev server
+    npm run build        — Build for production
+    npm run preview      — Preview production build

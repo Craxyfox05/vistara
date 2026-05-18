@@ -1,0 +1,22 @@
+{
+  "development": {
+    "username": "root",
+    "password": "Root@1234",
+    "database": "erp_db",
+    "host": "127.0.0.1",
+    "port": 3306,
+    "dialect": "mysql",
+    "seederStorage": "sequelize",
+    "migrationStorageTableName": "sequelize_meta"
+  },
+  "production": {
+    "username": "root",
+    "password": "Root@1234",
+    "database": "erp_db",
+    "host": "127.0.0.1",
+    "port": 3306,
+    "dialect": "mysql",
+    "seederStorage": "sequelize",
+    "migrationStorageTableName": "sequelize_meta"
+  }
+}

@@ -1,64 +1,97 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { FiHome, FiSliders, FiUsers, FiSettings, FiActivity } from 'react-icons/fi';
+import { Link, useLocation } from 'react-router-dom';
+import { UserPlus, LayoutDashboard, Home, Users, Scissors } from 'lucide-react'; // Added Scissors icon here
 
 function Sidebar() {
+  const location = useLocation();
+
+  const isActive = (path) => location.pathname === path;
+
+  const getRole = () => {
+    const token = sessionStorage.getItem('access_token');
+    if (!token) return 'Guest';
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.role;
+    } catch {
+      return 'Guest';
+    }
+  };
+
+  const role = getRole();
+  const isAdmin = role === 'admin';
+
   return (
-    <aside className="w-64 bg-slate-950 text-slate-200 flex flex-col h-screen fixed left-0 top-0 z-20 border-r border-slate-900 shadow-xl">
-      <div className="h-16 flex items-center px-6 border-b border-slate-900 bg-slate-950">
-        <div className="flex items-center gap-3">
-          <div className="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center text-white font-black text-sm">V</div>
-          <span className="text-sm font-bold uppercase tracking-widest text-white">Vistara Core</span>
-        </div>
+    <aside className="bg-dark text-white p-3 h-100 d-flex flex-column" style={{ width: '260px', minHeight: '100vh' }}>
+      {/* Sidebar Header Brand Area */}
+      <div className="sidebar-brand border-bottom border-secondary pb-3 mb-4 px-2">
+        <h4 className="fw-black tracking-wide text-white mb-0 d-flex align-items-center gap-2">
+          <span>✂️</span> Vistara Admin
+        </h4>
+        <span className="text-muted text-uppercase fw-bold p-0 m-0" style={{ fontSize: '9px', letterSpacing: '1px' }}>
+          Salon Enterprise ERP
+        </span>
       </div>
 
-      <nav className="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
-        <div className="px-3 mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Core Navigation</div>
-        
-        <NavLink 
-          to="/" 
-          className={({ isActive }) => 
-            `flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all group ${
-              isActive 
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/10' 
-                : 'text-slate-400 hover:bg-slate-900 hover:text-white'
-            }`
-          }
-        >
-          <FiHome className="text-lg" />
-          <span>Overview Center</span>
-        </NavLink>
-        
-        <NavLink 
-          to="/dashboard" 
-          className={({ isActive }) => 
-            `flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-medium transition-all group ${
-              isActive 
-                ? 'bg-blue-600 text-white shadow-lg shadow-blue-600/10' 
-                : 'text-slate-400 hover:bg-slate-900 hover:text-white'
-            }`
-          }
-        >
-          <FiSliders className="text-lg" />
-          <span>Analytics Metrics</span>
-        </NavLink>
+      {/* Main Navigation List Links */}
+      <ul className="nav nav-pills flex-column gap-2 mb-auto">
+        <li className="nav-item">
+          <Link 
+            to="/" 
+            className={`nav-link text-white d-flex align-items-center gap-3 py-2 px-3 rounded-2 fw-medium ${isActive('/') ? 'active bg-primary' : 'hover-opacity'}`}
+          >
+            <Home size={18} /> Home Console
+          </Link>
+        </li>
 
-        <div className="pt-6 px-3 mb-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">System Modules</div>
+        {isAdmin && (
+        <li className="nav-item">
+          <Link 
+            to="/dashboard" 
+            className={`nav-link text-white d-flex align-items-center gap-3 py-2 px-3 rounded-2 fw-medium ${isActive('/dashboard') ? 'active bg-primary' : 'hover-opacity'}`}
+          >
+            <LayoutDashboard size={18} /> Dashboard Stats
+          </Link>
+        </li>
+        )}
 
-        <div className="flex items-center gap-3.5 px-4 py-3 text-slate-600 text-sm font-medium cursor-not-allowed">
-          <FiUsers className="text-lg" />
-          <span>Team Profiles</span>
-        </div>
+        {/* New Customer Directory Navigation Link */}
+        <li className="nav-item">
+          <Link 
+            to="/customers" 
+            className={`nav-link text-white d-flex align-items-center gap-3 py-2 px-3 rounded-2 fw-medium ${isActive('/customers') ? 'active bg-primary' : 'hover-opacity'}`}
+          >
+            <Users size={18} /> Customer Directory
+          </Link>
+        </li>
 
-        <div className="flex items-center gap-3.5 px-4 py-3 text-slate-600 text-sm font-medium cursor-not-allowed">
-          <FiSettings className="text-lg" />
-          <span>System Config</span>
-        </div>
-      </nav>
+        {/* New Salon Menu Services Navigation Link */}
+        <li className="nav-item">
+          <Link 
+            to="/services" 
+            className={`nav-link text-white d-flex align-items-center gap-3 py-2 px-3 rounded-2 fw-medium ${isActive('/services') ? 'active bg-primary' : 'hover-opacity'}`}
+          >
+            <Scissors size={18} /> Salon Menu Services
+          </Link>
+        </li>
 
-      <div className="p-4 bg-slate-950/40 border-t border-slate-900 flex items-center gap-3">
-        <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-        <span className="text-xs text-slate-400 font-medium tracking-wide">Production Server Connected</span>
+        {isAdmin && (
+          <li className="nav-item">
+            <Link 
+              to="/employee-register" 
+              className={`nav-link text-white d-flex align-items-center gap-3 py-2 px-3 rounded-2 fw-medium ${isActive('/employee-register') ? 'active bg-primary' : 'bg-secondary bg-opacity-25'}`}
+            >
+              <UserPlus size={18} className={isActive('/employee-register') ? 'text-white' : 'text-warning'} /> 
+              <span className="fw-bold">Add New Staff</span>
+            </Link>
+          </li>
+        )}
+      </ul>
+
+      {/* Quick Status Info Footer */}
+      <div className="mt-auto pt-3 px-2 border-top border-secondary text-muted" style={{ fontSize: '11px' }}>
+        <p className="mb-1">Logged in as: <strong>{role}</strong></p>
+        <span className="badge bg-success text-white px-2 py-0.5 rounded-1" style={{ fontSize: '9px' }}>Online</span>
       </div>
     </aside>
   );

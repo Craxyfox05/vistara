@@ -6,8 +6,14 @@ import { getPagination, parseFieldSelect } from '../utils/paginate.js';
 
 export const createService = async (req, res, next) => {
   try {
-    const service = await Service.create(req.body);
-    sendSuccess(res, 201, 'Service created successfully', { service });
+    const service = await Service.create({
+      ...req.body,
+      createdBy: req.user.id,
+    });
+    const serviceWithCreator = await Service.findByPk(service.id, {
+      include: [{ association: 'creator', attributes: ['id', 'name'] }],
+    });
+    sendSuccess(res, 201, 'Service created successfully', { service: serviceWithCreator });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return next(new AppError('A service with this name already exists', 409));
@@ -30,6 +36,7 @@ export const getServices = async (req, res, next) => {
     const { count, rows } = await Service.findAndCountAll({
       where,
       attributes: fieldSelect || undefined,
+      include: [{ association: 'creator', attributes: ['id', 'name'] }],
       offset,
       limit,
       order: [['serviceName', 'ASC']],

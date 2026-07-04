@@ -30,7 +30,7 @@ const connectDB = async () => {
     await sequelize.authenticate();
     logger.info(`MySQL Connected: ${DB_HOST}:${DB_PORT}/${DB_NAME}`);
 
-    await sequelize.sync({ alter: false });
+    await sequelize.sync({ alter: true });
     logger.info('Database tables synchronized');
   } catch (error) {
     logger.error(`MySQL connection error: ${error.message}`);

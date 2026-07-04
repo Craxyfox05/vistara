@@ -29,11 +29,16 @@ const Service = sequelize.define('Service', {
       min: { args: [0], msg: 'Price cannot be negative' },
     },
   },
+  createdBy: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
 }, {
   tableName: 'services',
   underscored: true,
   indexes: [
     { fields: ['service_name'] },
+    { fields: ['created_by'] },
   ],
 });
 

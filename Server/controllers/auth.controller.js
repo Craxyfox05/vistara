@@ -21,7 +21,7 @@ export const register = async (req, res, next) => {
       return next(new AppError('An account with this email already exists.', 409));
     }
 
-    const user = await User.create({ name, email, phone, password, role });
+    const user = await User.create({ name, email, phone, password, role, mustChangePassword: role !== 'admin' });
 
     const accessToken = generateAccessToken({ id: user.id, role: user.role, tokenVersion: user.tokenVersion });
     const refreshToken = generateRefreshToken({ id: user.id, tokenVersion: user.tokenVersion });
@@ -53,6 +53,10 @@ export const login = async (req, res, next) => {
 
     user.refreshToken = await bcrypt.hash(refreshToken, 10);
     await user.save();
+
+    if (user.role === 'admin') {
+      user.mustChangePassword = false;
+    }
 
     sendSuccess(res, 200, 'Login successful', {
       user: sanitizeUser(user),
@@ -107,6 +111,27 @@ export const refresh = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     sendSuccess(res, 200, 'Profile fetched successfully', { user: req.user });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    const { password } = req.body;
+
+    const user = await User.scope('withSecrets').findByPk(req.user.id);
+    if (!user) {
+      return next(new AppError('User not found', 404));
+    }
+
+    user.password = password;
+    user.mustChangePassword = false;
+    user.tokenVersion += 1;
+    user.refreshToken = null;
+    await user.save();
+
+    sendSuccess(res, 200, 'Password updated successfully. Please log in again.');
   } catch (error) {
     next(error);
   }

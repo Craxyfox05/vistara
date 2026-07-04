@@ -1,184 +1,176 @@
-import React, { useEffect, useState } from 'react';
-import { FiTrendingUp, FiDollarSign, FiPieChart, FiStar, FiCalendar } from 'react-icons/fi';
-import { api, auth } from './services/api';
+import React, { useState, useEffect } from 'react';
+import { fetchDashboardData } from './apiService';
+import { CalendarCheck, Scissors, IndianRupee, RefreshCw, Sparkles, TrendingUp, FileText, Download, CheckCircle, Terminal } from 'lucide-react';
 
 function Dashboard() {
-  const user = auth.getUser();
-  const isAdmin = user?.role === 'admin';
-
-  const [sales, setSales] = useState(null);
-  const [monthlyRevenue, setMonthlyRevenue] = useState([]);
-  const [topServices, setTopServices] = useState([]);
-  const [staffPerf, setStaffPerf] = useState([]);
+  const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+
+  const loadData = () => {
+    setLoading(true);
+    fetchDashboardData().then((res) => {
+      setData(res);
+      setLoading(false);
+    });
+  };
 
   useEffect(() => {
-    if (!isAdmin) {
-      setLoading(false);
-      return;
-    }
-
-    const year = new Date().getFullYear();
-
-    Promise.all([
-      api.get('/reports/sales'),
-      api.get(`/reports/revenue/monthly?year=${year}`),
-      api.get('/reports/services/top?limit=5'),
-      api.get('/reports/staff/performance'),
-    ])
-      .then(([salesRes, revenueRes, servicesRes, staffRes]) => {
-        setSales(salesRes.data.summary);
-        setMonthlyRevenue(revenueRes.data.monthlyRevenue);
-        setTopServices(servicesRes.data.topServices);
-        setStaffPerf(staffRes.data.staff);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, [isAdmin]);
+    loadData();
+  }, []);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"></div>
+      <div className="d-flex justify-content-center align-items-center py-5 gap-3 text-muted">
+        <RefreshCw className="animate-spin text-primary" /> 
+        <span className="fw-semibold">Syncing Salon ERP ledger...</span>
       </div>
     );
   }
-
-  if (!isAdmin) {
-    return (
-      <div className="space-y-8 animate-fadeIn">
-        <h1 className="text-3xl font-extrabold text-slate-950 tracking-tight">Analytics</h1>
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-amber-800 font-medium">
-          Analytics are available for Admin users only.
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="p-6 bg-red-50 border border-red-200 rounded-2xl text-red-700 font-medium">
-        Failed to load analytics: {error}
-      </div>
-    );
-  }
-
-  const summaryCards = [
-    { label: 'Total Revenue', value: sales ? `₹${sales.totalRevenue.toLocaleString()}` : '—', icon: <FiDollarSign />, color: 'text-emerald-600 bg-emerald-50 border-emerald-100' },
-    { label: 'Total Invoices', value: sales?.totalInvoices ?? '—', icon: <FiTrendingUp />, color: 'text-blue-600 bg-blue-50 border-blue-100' },
-    { label: 'Avg Order Value', value: sales ? `₹${sales.avgOrderValue.toLocaleString()}` : '—', icon: <FiPieChart />, color: 'text-purple-600 bg-purple-50 border-purple-100' },
-    { label: 'Total Discount', value: sales ? `₹${sales.totalDiscount.toLocaleString()}` : '—', icon: <FiStar />, color: 'text-orange-600 bg-orange-50 border-orange-100' },
-  ];
-
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const monthlyMap = {};
-  monthlyRevenue.forEach((m) => { monthlyMap[m.month] = m; });
-  const allMonths = months.map((name, idx) => {
-    const m = idx + 1;
-    return { name, revenue: monthlyMap[m]?.revenue || 0, count: monthlyMap[m]?.invoiceCount || 0 };
-  });
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      <div>
-        <h1 className="text-3xl font-extrabold text-slate-950 tracking-tight">Analytics Dashboard</h1>
-        <p className="text-slate-500 text-sm mt-1">Revenue, services, and staff performance report.</p>
+    <div className="container-fluid px-0">
+      
+      {/* Top Professional Header Block */}
+      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+          <h2 className="text-dark fw-bold mb-1 d-flex align-items-center gap-2">
+            Vistara Salon ERP <Sparkles size={22} className="text-warning" />
+          </h2>
+          <p className="text-muted small mb-0">Manage daily walk-ins, premium membership checkouts, and staff desk utilization.</p>
+        </div>
+        <button 
+          onClick={loadData} 
+          className="btn btn-white border shadow-xs d-flex align-items-center gap-2 px-3 py-2 text-secondary fw-bold btn-sm bg-white"
+        >
+          <RefreshCw size={14} /> Refresh Salon Live Status
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {summaryCards.map((stat, i) => (
-          <div key={i} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex items-start justify-between">
-            <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">{stat.label}</span>
-              <h3 className="text-2xl font-black text-slate-900 tracking-tight">{stat.value}</h3>
+      {/* 3-Column Business Performance Grid */}
+      <div className="row g-4 mb-4">
+        
+        {/* Salon Box 1: Total Appointments */}
+        <div className="col-12 col-md-4">
+          <div className="card h-100 border-0 shadow-sm p-4 bg-white rounded-3">
+            <div className="d-flex justify-content-between align-items-start mb-3">
+              <span className="text-muted text-uppercase fw-bold small tracking-wider">Booked Appointments</span>
+              <div className="bg-primary-subtle text-primary rounded p-2"><CalendarCheck size={20} /></div>
             </div>
-            <div className={`p-3.5 rounded-xl border text-xl ${stat.color}`}>{stat.icon}</div>
+            <h3 className="text-dark fw-black m-0 mb-2">{data.salonHealth.appointments}</h3>
+            <p className="text-muted small m-0 d-flex align-items-center gap-1">
+              <TrendingUp size={14} className="text-success" /> +4 premium slots waiting
+            </p>
           </div>
-        ))}
+        </div>
+
+        {/* Salon Box 2: Seat Occupancy Rate */}
+        <div className="col-12 col-md-4">
+          <div className="card h-100 border-0 shadow-sm p-4 bg-white rounded-3">
+            <div className="d-flex justify-content-between align-items-start mb-3">
+              <span className="text-muted text-uppercase fw-bold small tracking-wider">Stylist Station Occupancy</span>
+              <div className="bg-info-subtle text-info rounded p-2"><Scissors size={20} /></div>
+            </div>
+            <h3 className="text-dark fw-black m-0 mb-3">{data.salonHealth.occupancy}%</h3>
+            <div className="progress" style={{ height: '6px' }}>
+              <div className="progress-bar bg-info rounded" role="progressbar" style={{ width: `${data.salonHealth.occupancy}%` }}></div>
+            </div>
+          </div>
+        </div>
+
+        {/* Salon Box 3: Daily Revenue Counter */}
+        <div className="col-12 col-md-4">
+          <div className="card h-100 border-0 shadow-sm p-4 bg-white rounded-3">
+            <div className="d-flex justify-content-between align-items-start mb-3">
+              <span className="text-muted text-uppercase fw-bold small tracking-wider">Gross Salon Counter Sales</span>
+              <div className="bg-success-subtle text-success rounded p-2"><IndianRupee size={20} /></div>
+            </div>
+            <h3 className="text-dark fw-black m-0 mb-2">{data.salonHealth.revenue}</h3>
+            <p className="text-muted small m-0">Includes digital checkouts & retail goods</p>
+          </div>
+        </div>
+
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-          <div className="p-5 border-b border-slate-100">
-            <h3 className="font-bold text-slate-900 flex items-center gap-2"><FiCalendar /> Monthly Revenue</h3>
-          </div>
-          <div className="p-5 space-y-2">
-            {allMonths.map((m) => (
-              <div key={m.name} className="flex items-center gap-4">
-                <span className="text-xs font-bold text-slate-500 w-8">{m.name}</span>
-                <div className="flex-1 h-5 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-blue-600 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((m.revenue / (sales?.totalRevenue || 1)) * 100, 100)}%` }}
-                  />
+      {/* Weekly Booking Volume Curve (Pure CSS Chart) */}
+      <div className="card border-0 shadow-sm p-4 bg-white rounded-3 mb-4">
+        <div className="mb-4">
+          <h5 className="text-dark fw-bold mb-1">Weekly Appointment Traffic Cycle</h5>
+          <p className="text-muted small mb-0">Analyzing foot traffic trends to optimize staff rotas and scheduling gaps.</p>
+        </div>
+        
+        {/* Dynamic Salon Weekly Traffic Indicator Bar Array */}
+        <div className="d-flex align-items-end justify-content-between px-2 border-bottom pb-2" style={{ height: '220px' }}>
+          {data.analyticsMetrics.map((item, idx) => (
+            <div key={idx} className="d-flex flex-column align-items-center flex-grow-1 mx-2" style={{ maxHeight: '100%' }}>
+              
+              <div className="w-100 position-relative d-flex justify-content-center align-items-end" style={{ height: '160px' }}>
+                <div 
+                  className="bg-primary rounded-top w-100 position-relative shadow-xs" 
+                  style={{ 
+                    height: `${(item.requests / 90) * 100}%`, 
+                    minHeight: '10px', 
+                    transition: 'height 0.5s ease-in-out' 
+                  }}
+                >
+                  {/* Floating Client Volume Counter Tag */}
+                  <span 
+                    className="position-absolute bg-dark text-white rounded px-1.5 py-0.5 text-center fw-bold" 
+                    style={{ 
+                      top: '-28px', 
+                      left: '50%', 
+                      transform: 'translateX(-50%)', 
+                      fontSize: '9px',
+                      zIndex: '5'
+                    }}
+                  >
+                    {item.requests}
+                  </span>
                 </div>
-                <span className="text-xs font-semibold text-slate-700 w-24 text-right">₹{m.revenue.toLocaleString()}</span>
               </div>
-            ))}
+              
+              <span className="text-muted fw-bold small mt-2">{item.month}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Bootstrap Document Tables Layout */}
+      <div className="card border-0 shadow-sm overflow-hidden mb-4 bg-white rounded-3">
+        <div className="card-header bg-light border-0 p-4 d-flex justify-content-between align-items-center">
+          <div className="d-flex align-items-center gap-2 text-dark font-weight-bold">
+            <FileText size={18} className="text-primary" />
+            <span className="text-uppercase small tracking-wide">Compiled Salon Audit Registries</span>
           </div>
+          <span className="badge bg-secondary text-white font-weight-bold px-2.5 py-1">{data.recentReports.length} Active Logs</span>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-          <div className="p-5 border-b border-slate-100">
-            <h3 className="font-bold text-slate-900">Top Services</h3>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {topServices.length > 0 ? topServices.map((s, i) => (
-              <div key={i} className="p-4 px-6 flex items-center justify-between text-sm">
-                <div className="flex items-center gap-3">
-                  <span className="w-6 h-6 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center text-xs font-bold">{i + 1}</span>
-                  <span className="font-semibold text-slate-900">{s.service}</span>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-slate-900">₹{s.totalRevenue.toLocaleString()}</p>
-                  <p className="text-xs text-slate-400">{s.count} bookings</p>
+        <div className="list-group list-group-flush">
+          {data.recentReports.map((report) => (
+            <div key={report.id} className="list-group-item p-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 border-light bg-white">
+              <div className="d-flex align-items-start gap-3">
+                <div className="bg-light p-2.5 rounded text-secondary"><FileText size={20} /></div>
+                <div>
+                  <h6 className="text-dark font-weight-bold mb-1">{report.name}</h6>
+                  <div className="d-flex align-items-center gap-3 text-muted small font-weight-medium">
+                    <span className="badge bg-light text-secondary border border-secondary-subtle px-1.5 py-0.5 text-uppercase" style={{ fontSize: '9px' }}>{report.id}</span>
+                    <span>Allocated Payload: {report.size}</span>
+                  </div>
                 </div>
               </div>
-            )) : (
-              <p className="p-6 text-sm text-slate-400 text-center">No service data available.</p>
-            )}
-          </div>
+              
+              <div className="d-flex align-items-center gap-3 justify-content-end">
+                <span className="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded d-flex align-items-center gap-1.5 small font-weight-bold">
+                  <CheckCircle size={12} /> {report.status}
+                </span>
+                <button className="btn btn-sm btn-white border text-secondary shadow-sm px-3 py-1.5 d-flex align-items-center gap-1.5 font-weight-bold bg-white">
+                  <Download size={12} /> Download
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <div className="p-5 border-b border-slate-100">
-          <h3 className="font-bold text-slate-900">Staff Performance</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs font-bold text-slate-500 uppercase tracking-wider">
-              <tr>
-                <th className="text-left p-4 px-6">Name</th>
-                <th className="text-left p-4">Role</th>
-                <th className="text-right p-4">Appointments</th>
-                <th className="text-right p-4">Revenue</th>
-                <th className="text-right p-4">Rating</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {staffPerf.length > 0 ? staffPerf.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50/50 transition-colors">
-                  <td className="p-4 px-6 font-semibold text-slate-900">{s.name}</td>
-                  <td className="p-4 text-slate-500">{s.role}</td>
-                  <td className="p-4 text-right font-medium">{s.completedAppointments}</td>
-                  <td className="p-4 text-right font-bold">₹{s.totalRevenue.toLocaleString()}</td>
-                  <td className="p-4 text-right">
-                    <span className="inline-flex items-center gap-1 text-amber-600 font-bold">
-                      <FiStar className="text-xs" /> {s.averageRating || '—'}
-                    </span>
-                  </td>
-                </tr>
-              )) : (
-                <tr>
-                  <td colSpan={5} className="p-6 text-center text-slate-400">No staff data available.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
 }

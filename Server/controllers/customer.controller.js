@@ -96,8 +96,8 @@ export const deleteCustomer = async (req, res, next) => {
       return next(new AppError('Customer not found', 404));
     }
 
-    await customer.update({ isActive: false });
-    sendSuccess(res, 200, 'Customer deactivated successfully');
+    await customer.destroy();
+    sendSuccess(res, 200, 'Customer deleted successfully');
   } catch (error) {
     next(error);
   }

@@ -21,3 +21,9 @@ export const loginSchema = Joi.object({
 export const refreshSchema = Joi.object({
   refreshToken: Joi.string().required(),
 });
+
+export const resetPasswordSchema = Joi.object({
+  password: Joi.string().min(6).max(72).required().messages({
+    'string.min': 'Password must be at least 6 characters',
+  }),
+});

@@ -126,50 +126,53 @@ ERP Backend/
   AVAILABLE API ENDPOINTS
 ==========================
 
-  POST   /api/auth/register     Create account
-  POST   /api/auth/login        Sign in
-  POST   /api/auth/refresh      Refresh tokens
-  GET    /api/auth/me           Get current user
-  POST   /api/auth/logout       Sign out
+  POST   /api/auth/register           Create account
+  POST   /api/auth/login              Sign in
+  POST   /api/auth/refresh            Refresh tokens
+  GET    /api/auth/me                 Get current user
+  POST   /api/auth/logout             Sign out
+  POST   /api/auth/reset-password     Reset password (authenticated)
 
-  GET    /api/customers         List customers (paginated)
-  POST   /api/customers         Create customer
-  GET    /api/customers/:id     Get single customer
-  PATCH  /api/customers/:id     Update customer
-  DELETE /api/customers/:id     Deactivate (admin)
+  GET    /api/customers               List customers (paginated, searchable)
+  POST   /api/customers               Create customer
+  GET    /api/customers/:id           Get single customer with service history
+  PATCH  /api/customers/:id           Update customer
+  DELETE /api/customers/:id           Delete customer (admin, hard delete)
 
-  GET    /api/appointments      List appointments
-  POST   /api/appointments      Book appointment
-  PATCH  /api/appointments/:id  Update status
-  PATCH  /api/appointments/:id/cancel  Cancel
+  GET    /api/appointments            List appointments (filterable)
+  POST   /api/appointments            Book appointment
+  GET    /api/appointments/:id        Get appointment detail
+  PATCH  /api/appointments/:id        Update appointment status
+  PATCH  /api/appointments/:id/cancel Cancel appointment
 
-  GET    /api/invoices          List invoices
-  POST   /api/invoices          Create invoice
-  GET    /api/invoices/:id      Get invoice detail
-  PATCH  /api/invoices/:id      Update (admin)
+  GET    /api/invoices                List invoices (filterable)
+  POST   /api/invoices                Create invoice (auto-deducts inventory)
+  GET    /api/invoices/:id            Get invoice detail with line items
+  PATCH  /api/invoices/:id            Update invoice (admin)
 
-  GET    /api/inventory         List products
-  POST   /api/inventory         Add product (admin)
-  PATCH  /api/inventory/:id     Update product (admin)
-  DELETE /api/inventory/:id     Remove product (admin)
+  GET    /api/inventory               List products (searchable, low-stock filter)
+  POST   /api/inventory               Add product (admin)
+  PATCH  /api/inventory/:id           Update product (admin)
+  DELETE /api/inventory/:id           Remove product (admin, soft delete)
 
-  GET    /api/services          List services
-  POST   /api/services          Create service (admin)
-  PATCH  /api/services/:id      Update service (admin)
-  DELETE /api/services/:id      Delete service (admin)
+  GET    /api/services                List services (searchable)
+  POST   /api/services                Create service (admin)
+  GET    /api/services/:id            Get service detail
+  PATCH  /api/services/:id            Update service (admin)
+  DELETE /api/services/:id            Delete service (admin)
 
-  GET    /api/staff             List staff
-  POST   /api/staff             Add staff (admin)
-  GET    /api/staff/:id         Get staff member
-  PATCH  /api/staff/:id         Update staff (admin)
-  POST   /api/staff/:id/attendance  Mark attendance
-  GET    /api/staff/:id/performance  Get performance
+  GET    /api/staff                   List staff (searchable, filterable)
+  POST   /api/staff                   Add staff (admin)
+  GET    /api/staff/:id               Get staff member with user account
+  PATCH  /api/staff/:id               Update staff (admin)
+  POST   /api/staff/:id/attendance    Mark attendance
+  GET    /api/staff/:id/performance   Get performance stats
 
-  GET    /api/dashboard         Today's summary (admin)
-  GET    /api/reports/sales     Sales summary (admin)
-  GET    /api/reports/revenue/monthly  Monthly revenue (admin)
-  GET    /api/reports/services/top     Top services (admin)
-  GET    /api/reports/staff/performance  Staff performance (admin)
+  GET    /api/dashboard               Today's summary (admin)
+  GET    /api/reports/sales           Sales summary (admin, filterable by date)
+  GET    /api/reports/revenue/monthly Monthly revenue (admin, filterable by year)
+  GET    /api/reports/services/top    Top services (admin)
+  GET    /api/reports/staff/performance  Staff performance (admin, filterable by date)
 
 
 ==========================

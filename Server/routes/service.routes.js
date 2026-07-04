@@ -21,7 +21,7 @@ router.use(protect);
 router
   .route('/')
   .get(validate(serviceQuerySchema, 'query'), getServices)
-  .post(authorize('admin'), validate(createServiceSchema), createService);
+  .post(authorize('admin', 'staff'), validate(createServiceSchema), createService);
 
 router
   .route('/:id')

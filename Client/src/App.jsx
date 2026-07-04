@@ -2,14 +2,41 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import Login from './Login';
 import Home from './Home';
 import Dashboard from './Dashboard';
-import Login from './Login';
-import { auth } from './services/api';
+import EmployeeRegistration from './EmployeeRegistration';
+import ResetPassword from './ResetPassword';
+import CustomerList from './CustomerList'; // Imported your new CustomerList file
+import ServiceList from './ServiceList'; // Imported your new ServiceList file
 
 const ProtectedWrapper = ({ children }) => {
-  if (!auth.isAuthenticated()) {
+  const token = sessionStorage.getItem('access_token');
+  if (!token) {
     return <Navigate to="/login" replace />;
+  }
+  return children;
+};
+
+const AdminWrapper = ({ children }) => {
+  const token = sessionStorage.getItem('access_token');
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const getRedirect = () => {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if (payload.role !== 'admin') return '/';
+      return null;
+    } catch {
+      return '/login';
+    }
+  };
+
+  const redirect = getRedirect();
+  if (redirect) {
+    return <Navigate to={redirect} replace />;
   }
 
   return children;
@@ -19,37 +46,43 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* 1. PUBLIC LAYOUT: Clean isolated portal view with NO sidebar or header elements */}
+        {/* Public Portal Path */}
         <Route path="/login" element={<Login />} />
-
-        {/* 2. PROTECTED ENTERPRISE LAYOUT: Wrapper shell structure */}
+        <Route path="/reset-password" element={<ResetPassword />} />
+        {/* Core Secure Shell Structure */}
         <Route
           path="/*"
           element={
             <ProtectedWrapper>
-              <div className="min-h-screen bg-slate-50 text-slate-800 antialiased font-sans flex select-none">
+              {/* Bootstrap Flex Layout Wrapper to lock columns inline side-by-side */}
+              <div className="d-flex min-vh-100 bg-light">
                 
-                {/* Structural Sidebar - Fixed layout pinned along left axis */}
-                <Sidebar />
+                {/* Left Side Column Panel */}
+                <div style={{ width: '260px', flexShrink: 0 }}>
+                  <Sidebar />
+                </div>
                 
-                {/* Core Functional Content Right-Side Grid Frame */}
-                <div className="flex-1 pl-64 flex flex-col min-w-0">
-                  
-                  {/* Structural Header - Fixed horizontal navigation utility navbar */}
+                {/* Right Side Fluid Content Window Area */}
+                <div className="flex-grow-1 d-flex flex-column min-vh-100 overflow-auto">
                   <Header />
                   
-                  {/* Dynamic Content View Panel Injected Here */}
-                  <main className="flex-1 pt-24 px-8 pb-12 overflow-y-auto bg-slate-50">
+                  {/* Central Display Canvas Grid */}
+                  <div className="container-fluid px-4 px-md-5 pb-5 flex-grow-1">
                     <Routes>
-                      {/* Sub-routing configuration within the layout boundary */}
                       <Route path="/" element={<Home />} />
-                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/dashboard" element={<AdminWrapper><Dashboard /></AdminWrapper>} />
+                      <Route path="/employee-register" element={<AdminWrapper><EmployeeRegistration /></AdminWrapper>} />
                       
-                      {/* Wildcard Fallback: Clear missing paths and redirect to root entry */}
+                      {/* Added route for Customer Directory */}
+                      <Route path="/customers" element={<CustomerList />} />
+
+                      {/* Added route for Salon Menu Services */}
+                      <Route path="/services" element={<ServiceList />} />
+                      
                       <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
-                  </main>
-                  
+                  </div>
+
                 </div>
               </div>
             </ProtectedWrapper>

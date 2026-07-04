@@ -42,6 +42,9 @@ Invoice.belongsToMany(Customer, {
 Appointment.belongsTo(Service, { foreignKey: 'serviceId', as: 'serviceDetail' });
 Service.hasMany(Appointment, { foreignKey: 'serviceId', as: 'appointments' });
 
+Service.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
+User.hasMany(Service, { foreignKey: 'createdBy', as: 'createdServices' });
+
 // ── Booking (Appointment) Associations ─────────────────────────────
 Invoice.belongsTo(Appointment, { foreignKey: 'bookingId', as: 'booking' });
 Appointment.hasOne(Invoice, { foreignKey: 'bookingId', as: 'invoice' });

@@ -1,1 +1,24 @@
-@import "tailwindcss";
+/* Clean framework structure overrides */
+body {
+  background-color: #f8f9fa !important;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* Fixes the layout offset issue from Screenshot 2026-05-31 093611.png */
+.main-content-wrapper {
+  padding-left: 280px; /* Shifts content completely clear of the 260px sidebar */
+  padding-top: 100px;  /* Pushes content down past the fixed top header */
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* For mobile responsiveness (Nidhi's subtask!) */
+@media (max-width: 768px) {
+  .main-content-wrapper {
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-top: 140px;
+  }
+}

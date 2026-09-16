@@ -2,6 +2,17 @@ import { DataTypes } from 'sequelize';
 import bcrypt from 'bcryptjs';
 import { sequelize } from '../config/sequelize.js';
 
+const ADMIN_PERMISSIONS = [
+  'dashboard:view', 'appointments:manage', 'customers:manage', 'services:manage',
+  'invoices:create', 'invoices:view', 'reports:view', 'staff:manage',
+  'attendance:manage', 'employee:register', 'permissions:manage',
+];
+
+const STAFF_PERMISSIONS = [
+  'dashboard:view', 'appointments:manage', 'customers:manage', 'services:manage',
+  'invoices:create', 'invoices:view', 'attendance:manage',
+];
+
 const User = sequelize.define('User', {
   id: {
     type: DataTypes.INTEGER,
@@ -37,6 +48,17 @@ const User = sequelize.define('User', {
     type: DataTypes.ENUM('admin', 'staff'),
     defaultValue: 'staff',
   },
+  permissions: {
+    type: DataTypes.TEXT,
+    defaultValue: '[]',
+    get() {
+      const raw = this.getDataValue('permissions');
+      return raw ? JSON.parse(raw) : [];
+    },
+    set(val) {
+      this.setDataValue('permissions', JSON.stringify(val || []));
+    },
+  },
   refreshToken: {
     type: DataTypes.STRING,
   },
@@ -64,6 +86,9 @@ const User = sequelize.define('User', {
     },
   },
 });
+
+export const defaultPermissionsForRole = (role) =>
+  role === 'admin' ? [...ADMIN_PERMISSIONS] : [...STAFF_PERMISSIONS];
 
 User.beforeSave(async (user) => {
   if (user.changed('password')) {

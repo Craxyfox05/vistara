@@ -9,7 +9,15 @@ const Invoice = sequelize.define('Invoice', {
   },
   customerId: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
+  },
+  guestCustomerName: {
+    type: DataTypes.STRING(100),
+    allowNull: true,
+  },
+  guestCustomerMobile: {
+    type: DataTypes.STRING(20),
+    allowNull: true,
   },
   bookingId: {
     type: DataTypes.INTEGER,
@@ -32,11 +40,10 @@ const Invoice = sequelize.define('Invoice', {
     defaultValue: 0,
   },
   discount: {
-    type: DataTypes.DECIMAL(5, 2),
+    type: DataTypes.DECIMAL(12, 2),
     defaultValue: 0,
     validate: {
       min: { args: [0], msg: 'Discount cannot be negative' },
-      max: { args: [100], msg: 'Discount cannot exceed 100%' },
     },
   },
   finalAmount: {

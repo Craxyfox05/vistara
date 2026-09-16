@@ -10,6 +10,12 @@ import Staff from './Staff.model.js';
 import Payment from './Payment.model.js';
 import StaffAttendance from './StaffAttendance.model.js';
 import CustomerServiceHistory from './CustomerServiceHistory.model.js';
+import ServiceStaff from './ServiceStaff.model.js';
+import MembershipPlan from './MembershipPlan.model.js';
+import CustomerSubscription from './CustomerSubscription.model.js';
+import SubscriptionUsage from './SubscriptionUsage.model.js';
+import Enquiry from './Enquiry.model.js';
+import MembershipSetting from './MembershipSetting.model.js';
 
 // ── User Associations ──────────────────────────────────────────────
 User.hasOne(Staff, { foreignKey: 'userId', as: 'staffProfile' });
@@ -45,6 +51,9 @@ Service.hasMany(Appointment, { foreignKey: 'serviceId', as: 'appointments' });
 Service.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
 User.hasMany(Service, { foreignKey: 'createdBy', as: 'createdServices' });
 
+Service.belongsToMany(Staff, { through: ServiceStaff, foreignKey: 'serviceId', otherKey: 'staffId', as: 'providers' });
+Staff.belongsToMany(Service, { through: ServiceStaff, foreignKey: 'staffId', otherKey: 'serviceId', as: 'services' });
+
 // ── Booking (Appointment) Associations ─────────────────────────────
 Invoice.belongsTo(Appointment, { foreignKey: 'bookingId', as: 'booking' });
 Appointment.hasOne(Invoice, { foreignKey: 'bookingId', as: 'invoice' });
@@ -68,6 +77,16 @@ StaffAttendance.belongsTo(Staff, { foreignKey: 'staffId', as: 'staff' });
 CustomerServiceHistory.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });
 CustomerServiceHistory.belongsTo(Invoice, { foreignKey: 'invoiceId', as: 'invoice' });
 
+// ── Membership / Subscription Associations ─────────────────────────
+Customer.hasMany(CustomerSubscription, { foreignKey: 'customerId', as: 'subscriptions' });
+CustomerSubscription.belongsTo(Customer, { foreignKey: 'customerId', as: 'customer' });
+
+MembershipPlan.hasMany(CustomerSubscription, { foreignKey: 'planId', as: 'subscriptions' });
+CustomerSubscription.belongsTo(MembershipPlan, { foreignKey: 'planId', as: 'plan' });
+
+CustomerSubscription.hasMany(SubscriptionUsage, { foreignKey: 'subscriptionId', as: 'usages' });
+SubscriptionUsage.belongsTo(CustomerSubscription, { foreignKey: 'subscriptionId', as: 'subscription' });
+
 export {
   sequelize,
   User,
@@ -81,4 +100,10 @@ export {
   Staff,
   StaffAttendance,
   CustomerServiceHistory,
+  ServiceStaff,
+  MembershipPlan,
+  CustomerSubscription,
+  SubscriptionUsage,
+  Enquiry,
+  MembershipSetting,
 };

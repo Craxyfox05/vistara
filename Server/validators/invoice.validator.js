@@ -7,13 +7,15 @@ const serviceItemSchema = Joi.object({
 });
 
 export const createInvoiceSchema = Joi.object({
-  customerId: Joi.number().integer().required().messages({
+  customerId: Joi.number().integer().optional().messages({
     'number.base': 'Invalid customer ID',
   }),
+  guestCustomerName: Joi.string().trim().max(100).optional().allow(''),
+  guestCustomerMobile: Joi.string().trim().max(20).optional().allow(''),
   services: Joi.array().items(serviceItemSchema).min(1).required().messages({
     'array.min': 'At least one service is required',
   }),
-  discount: Joi.number().min(0).max(100).default(0),
+  discount: Joi.number().min(0).default(0),
   paymentMode: Joi.string().valid('UPI', 'Cash', 'Card', 'NetBanking', 'Cheque').required(),
   paymentStatus: Joi.string().valid('pending', 'paid', 'partial').default('paid'),
   notes: Joi.string().max(300).optional().allow(''),
@@ -21,6 +23,11 @@ export const createInvoiceSchema = Joi.object({
   staffId: Joi.number().integer().optional().messages({
     'number.base': 'Invalid staff ID',
   }),
+}).custom((value, helpers) => {
+  if (!value.customerId && !value.guestCustomerName) {
+    return helpers.message('Either customerId or guestCustomerName is required');
+  }
+  return value;
 });
 
 export const updateInvoiceSchema = Joi.object({

@@ -4,6 +4,7 @@ import {
   getStaff,
   getStaffMember,
   updateStaff,
+  deleteStaff,
   markAttendance,
   getPerformance,
 } from '../controllers/staff.controller.js';
@@ -29,7 +30,8 @@ router
 router
   .route('/:id')
   .get(getStaffMember)
-  .patch(authorize('admin'), validate(updateStaffSchema), updateStaff);
+  .patch(authorize('admin'), validate(updateStaffSchema), updateStaff)
+  .delete(authorize('admin'), deleteStaff);
 
 // Attendance sub-route
 router.post('/:id/attendance', validate(attendanceSchema), markAttendance);

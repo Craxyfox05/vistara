@@ -17,6 +17,7 @@ const Customer = sequelize.define('Customer', {
   mobile: {
     type: DataTypes.STRING(20),
     allowNull: false,
+    unique: true,
     validate: {
       notEmpty: { msg: 'Mobile number is required' },
       is: { args: /^[0-9+\-\s()]{7,15}$/, msg: 'Please provide a valid mobile number' },
@@ -24,6 +25,7 @@ const Customer = sequelize.define('Customer', {
   },
   email: {
     type: DataTypes.STRING,
+    unique: true,
     validate: {
       isEmail: { msg: 'Please provide a valid email address' },
     },
@@ -52,7 +54,6 @@ const Customer = sequelize.define('Customer', {
   tableName: 'customers',
   underscored: true,
   indexes: [
-    { fields: ['mobile'] },
     { fields: ['name', 'mobile'], type: 'FULLTEXT' },
   ],
 });

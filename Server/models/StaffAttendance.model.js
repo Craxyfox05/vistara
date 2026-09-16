@@ -25,6 +25,10 @@ const StaffAttendance = sequelize.define('StaffAttendance', {
   checkOut: {
     type: DataTypes.STRING(5),
   },
+  approvalStatus: {
+    type: DataTypes.ENUM('pending', 'approved', 'rejected'),
+    defaultValue: 'pending',
+  },
   notes: {
     type: DataTypes.STRING(200),
   },

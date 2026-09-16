@@ -1,191 +1,716 @@
-============================================================
-  VISTARA ERP — Full-Stack Setup & Run Instructions
-============================================================
+====================================================================
+  VISTARA ERP — FULL-STACK SETUP & RUN INSTRUCTIONS
+====================================================================
+  Vistara Salon & Wellness Center - Enterprise Resource Planning
+====================================================================
 
-Prerequisites
--------------
+TABLE OF CONTENTS
+-----------------
+1.  Prerequisites
+2.  Technology Stack
+3.  Database Setup
+4.  Backend (Server) Setup
+5.  Frontend (Client) Setup
+6.  Create Admin User
+7.  Login
+8.  Project Structure
+9.  Frontend Architecture
+10. Backend Architecture
+11. Complete API Endpoints (41 routes)
+12. Database Schema (10 tables + 2 junction tables)
+13. Useful Commands
+
+
+====================================================================
+1. PREREQUISITES
+====================================================================
 - Node.js >= 18
 - MySQL Server (running on localhost:3306)
 - npm (comes with Node.js)
 
 
-==========================
-  1. DATABASE SETUP
-==========================
+====================================================================
+2. TECHNOLOGY STACK
+====================================================================
+
+Backend (Server):
+- Node.js + Express 4.19.2 (ES Modules)
+- Sequelize 6.37.8 ORM with mysql2 3.22.3
+- JWT authentication (jsonwebtoken 9.0.2)
+- bcryptjs 2.4.3 for password hashing
+- Joi 17.13.1 for request validation
+- Winston 3.13.0 for logging
+- Helmet 7.1.0 for HTTP security headers
+- CORS 2.8.5 for cross-origin support
+- Compression 1.7.4 for GZIP
+- Morgan 1.10.0 for HTTP request logging
+- express-rate-limit 7.3.1 for rate limiting
+- xss 1.0.15 for XSS sanitization
+- dotenv 16.4.5 for environment variables
+- nodemon 3.1.3 (dev) for auto-restart
+- vitest 1.6.0 (dev) for testing
+- ESLint 8.57.0 (dev) for linting
+
+Frontend (Client):
+- React 19.2.6 with Vite 8.0.12
+- React Router DOM 7.15.1 for routing
+- Bootstrap 5.3.8 CSS framework
+- Tailwind CSS 4.3 utility framework
+- lucide-react 1.17.0 for icons
+- Axios 1.18.0 (installed but not used - native fetch used instead)
+- @vitejs/plugin-react 6.0.1 for Vite React support
+- ESLint 10.3.0 with react-hooks and react-refresh plugins
+- postcss 8.5.14 + autoprefixer 10.5.0 for CSS processing
+
+
+====================================================================
+3. DATABASE SETUP
+====================================================================
 
 1. Open MySQL (command line or GUI like MySQL Workbench).
 
 2. Create the database:
-
        CREATE DATABASE erp_db;
 
 3. (Optional) Create a dedicated user or use root.
 
 
-==========================
-  2. BACKEND (Server)
-==========================
+====================================================================
+4. BACKEND (Server) SETUP
+====================================================================
 
 1. Open a terminal in the Server/ folder.
 
 2. Create a .env file (copy from .env.example):
-
        copy .env.example .env
 
 3. Edit .env and set your MySQL password and JWT secrets:
-
        DB_PASSWORD=your_mysql_root_password
        JWT_ACCESS_SECRET=your_access_secret_here
        JWT_REFRESH_SECRET=your_refresh_secret_here
 
    (Generate strong JWT secrets with: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))")
 
-4. Install dependencies:
+   Full .env configuration:
+       NODE_ENV=development
+       PORT=5000
+       DB_HOST=127.0.0.1
+       DB_PORT=3306
+       DB_NAME=erp_db
+       DB_USER=root
+       DB_PASSWORD=Root@1234
+       JWT_ACCESS_SECRET=<64-char-hex>
+       JWT_REFRESH_SECRET=<64-char-hex>
+       JWT_ACCESS_EXPIRES=8h
+       JWT_REFRESH_EXPIRES=7d
+       ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+       RATE_LIMIT_WINDOW_MS=900000 (15 min)
+       RATE_LIMIT_MAX=100
+       AUTH_RATE_LIMIT_MAX=5
 
+4. Install dependencies:
        npm install
 
 5. Start the backend:
-
        npm run dev
 
-   The server will start on http://localhost:5000.
-   Tables are auto-created in MySQL on first run.
+   The server starts on http://localhost:5000.
+   Tables are auto-created in MySQL via sequelize.sync({ alter: true }) on first run.
 
 
-==========================
-  3. FRONTEND (Client)
-==========================
+====================================================================
+5. FRONTEND (Client) SETUP
+====================================================================
 
 1. Open a second terminal in the Client/ folder.
 
 2. Install dependencies:
-
        npm install
 
 3. Start the frontend dev server:
-
        npm run dev
 
    The app opens at http://localhost:5173.
-   API calls to /api are proxied to the backend automatically.
+   API calls to /api are proxied to the backend automatically (configured in vite.config.js).
 
 
-==========================
-  4. CREATE AN ADMIN USER
-==========================
+====================================================================
+6. CREATE AN ADMIN USER
+====================================================================
 
 After both servers are running, create an admin account:
 
 Option A — Using curl (cmd/PowerShell):
-
     curl -X POST http://localhost:5000/api/auth/register -H "Content-Type: application/json" -d "{\"name\":\"Admin\",\"email\":\"admin@vistara.com\",\"password\":\"password123\",\"role\":\"admin\"}"
 
 Option B — Using PowerShell's Invoke-RestMethod:
-
     Invoke-RestMethod -Uri http://localhost:5000/api/auth/register -Method Post -ContentType "application/json" -Body '{"name":"Admin","email":"admin@vistara.com","password":"password123","role":"admin"}'
 
 
-==========================
-  5. LOGIN
-==========================
+====================================================================
+7. LOGIN
+====================================================================
 
 Open http://localhost:5173/login and sign in with:
-
     Email:    admin@vistara.com
     Password: password123
 
 
-==========================
-  PROJECT STRUCTURE
-==========================
+====================================================================
+8. PROJECT STRUCTURE
+====================================================================
 
 ERP Backend/
-├── Client/          — React 19 + Vite 8 + Tailwind v4 frontend
-│   ├── src/
-│   │   ├── App.jsx          — Routing + auth guard
-│   │   ├── Login.jsx        — Login form
-│   │   ├── Home.jsx         — Dashboard overview
-│   │   ├── Dashboard.jsx    — Analytics & reports
-│   │   ├── Header.jsx       — Top navbar
-│   │   ├── Sidebar.jsx      — Navigation sidebar
-│   │   └── services/api.js  — API client with auth
-│   └── vite.config.js       — Dev proxy to backend
-│
-└── Server/          — Node.js + Express + MySQL backend
-    ├── server.js            — Entry point
-    ├── controllers/         — Route handlers
-    ├── models/              — Sequelize models (10 tables)
-    ├── routes/              — Express routers (9 resource groups)
-    ├── middleware/           — Auth, validation, rate-limit, sanitize
-    ├── validators/          — Joi schemas
-    ├── utils/               — Logger, pagination, tokens, errors
-    └── config/              — DB config + Sequelize instance
++-- Server/                          # Node.js + Express + MySQL backend
+|   +-- server.js                   # Entry point - Express app setup, middleware, routes, error handling
+|   +-- config/
+|   |   +-- sequelize.js            # Sequelize instance, DB connection pool (max 10), sync on startup
+|   |   +-- config.json             # Sequelize CLI config (dev/prod with same credentials)
+|   +-- models/
+|   |   +-- index.js                # Association hub - defines all model relationships
+|   |   +-- User.model.js           # users table - auth, roles, password hashing
+|   |   +-- Customer.model.js       # customers table - client directory
+|   |   +-- Appointment.model.js    # appointments table - booking with time slots
+|   |   +-- Invoice.model.js        # invoices table - billing with auto-generated invoice numbers
+|   |   +-- InvoiceServiceItem.model.js  # invoice_service_items table - line items
+|   |   +-- Inventory.model.js      # inventory table - product stock management
+|   |   +-- Payment.model.js        # payments table - payment records
+|   |   +-- Service.model.js        # services table - salon service menu
+|   |   +-- Staff.model.js          # staff table - employee profiles with performance metrics
+|   |   +-- StaffAttendance.model.js # staff_attendances table - daily attendance
+|   |   +-- CustomerServiceHistory.model.js  # junction - customer-invoice history
+|   |   +-- ServiceStaff.model.js   # junction - service-provider many-to-many
+|   +-- controllers/
+|   |   +-- auth.controller.js      # register, login, refresh, getMe, resetPassword, logout
+|   |   +-- customer.controller.js  # CRUD with search, pagination, service history
+|   |   +-- appointment.controller.js # book, list, get, update (status transitions), cancel
+|   |   +-- invoice.controller.js   # create (with inventory deduction), list, get, update
+|   |   +-- inventory.controller.js # CRUD with low-stock alerts, soft delete
+|   |   +-- staff.controller.js     # CRUD, attendance, performance stats
+|   |   +-- service.controller.js   # CRUD with many-to-many provider assignment
+|   |   +-- dashboard.controller.js # today's summary (appointments, revenue, invoices)
+|   |   +-- reports.controller.js   # sales, monthly revenue, top services, staff performance
+|   +-- routes/
+|   |   +-- auth.routes.js          # 6 endpoints: register, login, refresh, me, reset-password, logout
+|   |   +-- customer.routes.js      # 5 endpoints: CRUD + paginated search
+|   |   +-- appointment.routes.js   # 5 endpoints: CRUD + cancel
+|   |   +-- invoice.routes.js       # 4 endpoints: CRUD (create auto-deducts inventory)
+|   |   +-- inventory.routes.js     # 4 endpoints: CRUD with admin-only write ops
+|   |   +-- staff.routes.js         # 6 endpoints: CRUD + attendance + performance
+|   |   +-- service.routes.js       # 5 endpoints: CRUD
+|   |   +-- dashboard.routes.js     # 1 endpoint: GET / (admin only)
+|   |   +-- reports.routes.js       # 4 endpoints: sales, monthly revenue, top services, staff perf
+|   +-- middleware/
+|   |   +-- auth.middleware.js      # protect (JWT verify), authorize(...roles) (RBAC)
+|   |   +-- error.middleware.js     # Central error handler - maps 10+ error types to proper status codes
+|   |   +-- rateLimiter.middleware.js # globalLimiter (100/15min), authLimiter (5/15min)
+|   |   +-- sanitize.middleware.js  # XSS sanitization - strips all HTML tags from req.body
+|   |   +-- validate.middleware.js  # Joi validation middleware factory
+|   +-- validators/
+|   |   +-- auth.validator.js       # register, login, refresh, resetPassword schemas
+|   |   +-- customer.validator.js   # create, update, query schemas
+|   |   +-- appointment.validator.js # create, update, query schemas (25 time slots 09:00-21:00)
+|   |   +-- invoice.validator.js    # create (with serviceItem sub-schema), update, query schemas
+|   |   +-- inventory.validator.js  # create, update, query schemas
+|   |   +-- service.validator.js    # create, update, query schemas
+|   |   +-- staff.validator.js      # create, update, attendance, query schemas
+|   +-- utils/
+|   |   +-- AppError.js            # Custom operational error class (statusCode, isOperational)
+|   |   +-- apiResponse.js         # sendSuccess / sendError response formatters
+|   |   +-- generateTokens.js      # generateAccessToken, generateRefreshToken, verifyToken
+|   |   +-- logger.js              # Winston logger - file + console transports with rotation
+|   |   +-- paginate.js            # getPagination, buildCursorFilter, parseFieldSelect
+|   +-- migrations/
+|   |   +-- 20250101000000-initial-schema.js  # Creates all 12 tables with indexes
+|   +-- tests/
+|   |   +-- health.test.js         # Sanity tests + env variable checks
+|   +-- vitest.config.js           # Vitest configuration
+|   +-- .env.example               # Environment template
+|   +-- .eslintrc.json             # ESLint configuration
+|
++-- Client/                          # React 19 + Vite 8 + Tailwind v4 frontend
+|   +-- index.html                  # HTML entry point
+|   +-- vite.config.js              # Vite config with React plugin, Tailwind, API proxy
+|   +-- tailwind.config.js          # Tailwind CSS configuration
+|   +-- postcss.config.js           # PostCSS with Tailwind + Autoprefixer
+|   +-- eslint.config.js            # ESLint flat config
+|   +-- public/
+|   |   +-- favicon.svg             # Browser tab icon
+|   |   +-- icons.svg               # SVG sprite (bluesky, discord, docs, github, x icons)
+|   +-- src/
+|   |   +-- main.jsx                # React entry - renders App with Bootstrap CSS
+|   |   +-- index.css               # Global styles - body, main-content-wrapper layout
+|   |   +-- App.css                 # Starter template styles (not actively used)
+|   |   +-- App.jsx                 # Root component - BrowserRouter, routes, ProtectedWrapper, AdminWrapper
+|   |   +-- apiService.js           # Centralized API client (login, register, logout, fetchDashboardData)
+|   |   +-- Home.jsx                # Welcome page with link to dashboard
+|   |   +-- Login.jsx               # Login form with JWT token storage
+|   |   +-- Dashboard.jsx           # Admin dashboard with salon health metrics, appointments, revenue
+|   |   +-- Sidebar.jsx             # Navigation sidebar with role-based menu items
+|   |   +-- Header.jsx              # Top navbar with user info and logout
+|   |   +-- EmployeeRegistration.jsx # Admin: register staff users + manage employee profiles
+|   |   +-- ResetPassword.jsx       # Password reset form with validation
+|   |   +-- CustomerList.jsx        # Customer directory with search + add modal
+|   |   +-- ServiceList.jsx         # Service management with multi-staff assignment
+|   |   +-- AppointmentList.jsx     # Appointment scheduling with availability checking
+|   +-- src/assets/
+|       +-- hero.png                # Hero image
+|       +-- react.svg               # React logo
+|       +-- vite.svg                # Vite logo
 
 
-==========================
-  AVAILABLE API ENDPOINTS
-==========================
+====================================================================
+9. FRONTEND ARCHITECTURE — COMPLETE DETAILS
+====================================================================
 
-  POST   /api/auth/register           Create account
-  POST   /api/auth/login              Sign in
-  POST   /api/auth/refresh            Refresh tokens
-  GET    /api/auth/me                 Get current user
-  POST   /api/auth/logout             Sign out
-  POST   /api/auth/reset-password     Reset password (authenticated)
+9.1 ROUTING (App.jsx)
+------------------------------------------
+- Public routes: /login (Login), /reset-password (ResetPassword)
+- Protected routes (wrapped in ProtectedWrapper):
+  - / (Home) - Welcome page
+  - /dashboard (Dashboard) - Admin only via AdminWrapper
+  - /employee-register (EmployeeRegistration) - Admin only via AdminWrapper
+  - /customers (CustomerList) - All authenticated users
+  - /services (ServiceList) - All authenticated users
+  - /appointments (AppointmentList) - All authenticated users
+  - * catch-all redirects to /
 
-  GET    /api/customers               List customers (paginated, searchable)
-  POST   /api/customers               Create customer
-  GET    /api/customers/:id           Get single customer with service history
-  PATCH  /api/customers/:id           Update customer
-  DELETE /api/customers/:id           Delete customer (admin, hard delete)
+9.2 AUTHENTICATION GUARDS
+------------------------------------------
+- ProtectedWrapper: Checks sessionStorage for 'access_token'. Redirects to /login if missing.
+- AdminWrapper: Decodes JWT payload (base64). Checks tokenRole === 'admin'. Redirects to / if not admin.
+- JWT tokens stored in sessionStorage: access_token, refresh_token, user (JSON).
 
-  GET    /api/appointments            List appointments (filterable)
-  POST   /api/appointments            Book appointment
-  GET    /api/appointments/:id        Get appointment detail
-  PATCH  /api/appointments/:id        Update appointment status
-  PATCH  /api/appointments/:id/cancel Cancel appointment
+9.3 COMPONENT DETAILS
 
-  GET    /api/invoices                List invoices (filterable)
-  POST   /api/invoices                Create invoice (auto-deducts inventory)
-  GET    /api/invoices/:id            Get invoice detail with line items
-  PATCH  /api/invoices/:id            Update invoice (admin)
+9.3.1 Home.jsx
+- Purpose: Welcome landing page
+- State: None
+- Hooks: None
+- Functions: None
+- Icons: Sparkles, ArrowRight (lucide-react)
+- Content: Welcome card with link to dashboard
 
-  GET    /api/inventory               List products (searchable, low-stock filter)
-  POST   /api/inventory               Add product (admin)
-  PATCH  /api/inventory/:id           Update product (admin)
-  DELETE /api/inventory/:id           Remove product (admin, soft delete)
+9.3.2 Login.jsx
+- State: email, password, error, loading (all useState)
+- Hooks: useState (4x)
+- Functions: handleFormSubmit(e) - calls apiService.login()
+- API: POST /api/auth/login -> stores access_token, refresh_token, user in sessionStorage
+- Flow: On success -> checks mustChangePassword -> redirects to /reset-password or /
 
-  GET    /api/services                List services (searchable)
-  POST   /api/services                Create service (admin)
-  GET    /api/services/:id            Get service detail
-  PATCH  /api/services/:id            Update service (admin)
-  DELETE /api/services/:id            Delete service (admin)
+9.3.3 Dashboard.jsx
+- State: data (object|null), loading (boolean)
+- Hooks: useState (2x), useEffect (1x on mount)
+- Functions: loadData() - calls fetchDashboardData()
+- API: GET /api/dashboard/ -> returns salonHealth, upcomingAppointments, recentReports, analyticsMetrics
+- Display: 3 metric cards (appointments, occupancy, revenue), upcoming table, weekly chart, audit registries
 
-  GET    /api/staff                   List staff (searchable, filterable)
-  POST   /api/staff                   Add staff (admin)
-  GET    /api/staff/:id               Get staff member with user account
-  PATCH  /api/staff/:id               Update staff (admin)
-  POST   /api/staff/:id/attendance    Mark attendance
-  GET    /api/staff/:id/performance   Get performance stats
+9.3.4 Sidebar.jsx
+- State: dbRole (string)
+- Hooks: useState (1x), useEffect (1x), useLocation (1x)
+- Functions:
+  - isActive(path) - checks current route
+  - getAuthData() - decodes JWT -> { tokenRole, userEmail, userId }
+  - fetchTrueStaffRole() - GET /api/staff?limit=50, matches by userId/email, sets dbRole
+- Role-based visibility:
+  - Home, Customers, Services: all users
+  - Appointments: admin OR dbRole === 'receptionist'
+  - Dashboard, Employee Registration: admin only
 
-  GET    /api/dashboard               Today's summary (admin)
-  GET    /api/reports/sales           Sales summary (admin, filterable by date)
-  GET    /api/reports/revenue/monthly Monthly revenue (admin, filterable by year)
-  GET    /api/reports/services/top    Top services (admin)
-  GET    /api/reports/staff/performance  Staff performance (admin, filterable by date)
+9.3.5 Header.jsx
+- State: None
+- Hooks: useNavigate
+- Functions:
+  - handleLogout() - POST /api/auth/logout -> clear sessionStorage -> navigate /login
+  - getUser() - parse 'user' from sessionStorage
+
+9.3.6 EmployeeRegistration.jsx
+- State: name, email, password, role, skills, error, loading, employees[], searchQuery, successMessage, fetching
+- Hooks: useState (11x), useEffect (1x on mount)
+- Functions:
+  - loadStaff() - GET /api/staff
+  - handleFormSubmit(e) - POST /api/auth/register + POST /api/staff
+  - handleRemoveEmployee(id, name) - PATCH /api/staff/{id} { isActive: false }
+  - clearFields() - reset form, clear success message after 4s
+  - filteredEmployees - computed filter by name/email/role/specialization
+
+9.3.7 ResetPassword.jsx
+- State: password, confirmPassword, showPassword, showConfirmPassword, error, success
+- Hooks: useState (6x)
+- Functions:
+  - handleSubmit(e) - validates length >= 6, match; POST /api/auth/reset-password
+- Flow: On success -> clears sessionStorage -> redirects /login after 2s
+- Fallback: Demo auto-success on network error
+
+9.3.8 CustomerList.jsx
+- State: customers[], loading, error, successMessage, searchQuery, showModal, name, email, phone
+- Hooks: useState (9x), useEffect (1x on mount)
+- Functions:
+  - getAuthHeaders() - builds Bearer token header
+  - loadCustomers() - GET /api/customers
+  - handleAddCustomer(e) - POST /api/customers { name, mobile, email }
+  - closeFormModal() - hide modal, reset fields
+  - filteredCustomers - search by name/email/mobile
+
+9.3.9 ServiceList.jsx
+- State: services[], staffList[], loading, error, successMessage, searchQuery, showModal, serviceName, duration, charges, providedByIds[]
+- Hooks: useState (11x), useEffect (1x on mount)
+- Functions:
+  - getAuthHeaders() - builds Bearer token header
+  - loadStaff() - GET /api/staff?limit=50
+  - loadServices() - GET /api/services
+  - handleStaffCheckboxChange(staffId) - toggle multi-select
+  - handleAddService(e) - POST /api/services { serviceName, duration, price, providedByIds }
+  - handleRemoveService(id, name) - DELETE /api/services/{id}
+  - closeFormModal() - hide modal, reset fields
+  - filteredServices - search by serviceName/price
+
+9.3.10 AppointmentList.jsx
+- State: appointments[], services[], staffList[], loading, error, successMessage, searchQuery, showModal, customerName, email, phone, selectedServiceId, selectedStaffId, appointmentDate, appointmentTime, duration, bookedStaffIds[], checkingAvailability
+- Hooks: useState (17x), useEffect (3x on mount, service change, date/time/service/duration change)
+- Module-level constants: DISPLAY_TIME_SLOTS (25 slots 9AM-9PM), time conversion functions
+- Functions:
+  - displayTimeToSlot(displayTime) / slotToDisplayTime(slot) - time format conversion
+  - formatDateForDisplay(dateStr) - format "2026-07-06" -> "Jul 6, 2026"
+  - filteredStaffByService - computed: staff who provide selected service
+  - lookupCustomer(field, value) - auto-fill form on blur (GET /api/customers?search=...)
+  - loadAllData() - parallel fetch: appointments, services, staff
+  - timeToMinutes(slot) - "09:00" -> 540
+  - checkStaffAvailability() - GET appointments by date, check overlapping slots
+  - findOrCreateCustomer(name, email, phone) - search by phone, POST if not found
+  - handleScheduleAppointment(e) - findOrCreateCustomer + POST /api/appointments
+  - handleCancelAppointment(id, name) - PATCH /api/appointments/{id}/cancel
+  - handleCompleteAppointment(id, name) - PATCH /api/appointments/{id} { status: 'completed' }
+  - closeFormModal() - hide modal, reset fields
+  - filteredAppointments - search by customer/service/staff name or phone
+  - getServiceName(app) - resolve service name from appointment data
+- UI: Table with Customer, Service, Specialist, Date/Time, Status, Actions (Complete/Cancel)
+- Modal: Customer name/email/mobile (with auto-lookup), Service dropdown, Staff dropdown (with busy indicator), Date picker, Time dropdown (9AM-9PM)
 
 
-==========================
-  USEFUL COMMANDS
-==========================
+====================================================================
+10. BACKEND ARCHITECTURE — COMPLETE DETAILS
+====================================================================
 
-  Backend:
-    npm run dev          — Start with auto-restart (nodemon)
-    npm start            — Start without auto-restart
-    npm test             — Run tests (vitest)
-    npm run migrate      — Run Sequelize migrations
+10.1 SERVER ENTRY POINT (server.js)
+------------------------------------------
+- Port: process.env.PORT || 5000
+- Global middleware order: helmet() -> cors() -> compression() -> json(10kb) -> urlencoded -> sanitizeBody -> globalLimiter -> morgan
+- Route groups mounted under /api: auth, customers, appointments, invoices, inventory, staff, services, dashboard, reports
+- GET /health - public health check
+- 404 handler for unknown routes
+- Central error handler (error.middleware.js)
+- Graceful shutdown on SIGTERM/SIGINT
+- unhandledRejection process handler
 
-  Frontend:
-    npm run dev          — Start Vite dev server
-    npm run build        — Build for production
-    npm run preview      — Preview production build
+10.2 DATABASE CONFIG (config/sequelize.js)
+------------------------------------------
+- Sequelize with mysql2 dialect
+- Pool: max 10, min 0, acquire 30000ms, idle 10000ms
+- Default model options: timestamps: true, underscored: true, freezeTableName: false
+- connectDB() - authenticate -> sequelize.sync({ alter: true })
+
+10.3 MODELS — 12 Tables (10 data + 2 junction)
+
+10.3.1 User (users table)
+- Fields: id (PK, autoIncrement), name (STRING 100, NOT NULL), email (STRING, UNIQUE, NOT NULL), phone (STRING 20, optional), password (STRING, NOT NULL, excluded from defaultScope), role (ENUM 'admin'|'staff', default 'staff'), refreshToken (STRING, nullable, excluded from defaultScope), isActive (BOOLEAN, default true), tokenVersion (INTEGER, default 0), mustChangePassword (BOOLEAN, default true)
+- Hooks: beforeSave - bcrypt hash password (12 rounds) if changed
+- Methods: comparePassword(candidatePassword)
+- Scopes: withSecrets (includes password, refreshToken, tokenVersion)
+
+10.3.2 Customer (customers table)
+- Fields: id (PK), name (STRING 100, NOT NULL), mobile (STRING 20, NOT NULL), email (STRING, optional), gender (ENUM 'male'|'female'), address (TEXT), membership (ENUM 'new'|'regular'|'premium', default 'new'), notes (STRING 500), isActive (BOOLEAN, default true)
+- Indexes: [mobile], FULLTEXT[name, mobile]
+
+10.3.3 Appointment (appointments table)
+- Constant: VALID_TIME_SLOTS = 25 slots '09:00' to '21:00' (30-min intervals)
+- Fields: id (PK), customerId (INTEGER, FK, NOT NULL), serviceId (INTEGER, FK, nullable), staffId (INTEGER, FK, NOT NULL), bookingDate (DATEONLY, NOT NULL), slotTime (STRING 5, validated against VALID_TIME_SLOTS, NOT NULL), status (ENUM 'scheduled'|'completed'|'cancelled'|'no-show', default 'scheduled'), duration (INTEGER, nullable), notes (STRING 300)
+- Indexes: UNIQUE[staff_id, booking_date, slot_time], [customer_id, booking_date], [booking_date, status]
+
+10.3.4 Invoice (invoices table)
+- Fields: id (PK), customerId (INTEGER, FK, NOT NULL), bookingId (INTEGER, FK, nullable), invoiceNumber (STRING 20, UNIQUE, auto-generated: INV-YYYYMMDD-XXXXX), amount (DECIMAL 12,2, default 0), tax (DECIMAL 12,2, default 0), totalAmount (DECIMAL 12,2, default 0), discount (DECIMAL 5,2, 0-100%, default 0), finalAmount (DECIMAL 12,2, default 0), paymentMode (ENUM 'UPI'|'Cash'|'Card'|'NetBanking'|'Cheque', NOT NULL), paymentStatus (ENUM 'pending'|'paid'|'partial', default 'paid'), date (DATEONLY, default NOW), notes (STRING 300), createdBy (INTEGER, FK to users)
+- Hooks: beforeCreate - generates invoiceNumber
+- Indexes: [customer_id, date], [date], [invoice_number]
+
+10.3.5 InvoiceServiceItem (invoice_service_items table)
+- Fields: id (PK), invoiceId (INTEGER, FK, NOT NULL), name (STRING 100, NOT NULL), price (DECIMAL 10,2, NOT NULL, min 0), quantity (INTEGER, default 1, min 1)
+
+10.3.6 Inventory (inventory table)
+- Fields: id (PK), productName (STRING 150, UNIQUE, NOT NULL), quantity (INTEGER, default 0, min 0), unit (STRING 20, default 'pcs'), supplier (STRING 150), costPrice (DECIMAL 10,2), lowStockThreshold (INTEGER, default 10, min 0), isActive (BOOLEAN, default true)
+- Indexes: FULLTEXT[product_name], [quantity]
+
+10.3.7 Payment (payments table)
+- Fields: id (PK), invoiceId (INTEGER, FK, NOT NULL), paymentMode (ENUM 'UPI'|'Cash'|'Card'|'NetBanking'|'Cheque', NOT NULL), amount (DECIMAL 12,2, NOT NULL, min 0)
+- Indexes: [invoice_id]
+
+10.3.8 Service (services table)
+- Fields: id (PK), serviceName (STRING 100, UNIQUE, NOT NULL), duration (INTEGER, min 5), price (DECIMAL 10,2, NOT NULL, min 0), createdBy (INTEGER, FK to users, NOT NULL), providedById (INTEGER, FK to staff, nullable, legacy)
+- Indexes: [service_name], [created_by], [provided_by_id]
+
+10.3.9 Staff (staff table)
+- Fields: id (PK), name (STRING 100, NOT NULL), email (STRING, optional), phone (STRING 20, optional), role (STRING 50, NOT NULL), specialization (TEXT, JSON string auto-parse), commission (DECIMAL 5,2, default 0, 0-100%), totalServicesCompleted (INTEGER, default 0), totalRevenue (DECIMAL 12,2, default 0), averageRating (DECIMAL 3,2, default 0, 0-5), totalAppointments (INTEGER, default 0), isActive (BOOLEAN, default true), userId (INTEGER, FK to users, UNIQUE)
+- Indexes: FULLTEXT[name], [is_active]
+
+10.3.10 StaffAttendance (staff_attendances table)
+- Fields: id (PK), staffId (INTEGER, FK, NOT NULL), date (DATEONLY, NOT NULL), status (ENUM 'present'|'absent'|'half-day'|'leave', NOT NULL), checkIn (STRING 5, HH:MM), checkOut (STRING 5, HH:MM), notes (STRING 200)
+- Indexes: UNIQUE[staff_id, date]
+
+10.3.11 CustomerServiceHistory (junction: customer_service_history)
+- Fields: customerId (INTEGER, PK composite), invoiceId (INTEGER, PK composite)
+- Options: timestamps: false
+
+10.3.12 ServiceStaff (junction: service_providers)
+- Fields: serviceId (INTEGER, PK composite), staffId (INTEGER, PK composite)
+- Options: timestamps: false
+
+10.4 MIDDLEWARE FUNCTIONS
+------------------------------------------
+10.4.1 auth.middleware.js
+- protect: Extracts Bearer token from Authorization header, verifies with JWT_ACCESS_SECRET, handles TokenExpiredError/JsonWebTokenError, fetches user from DB, checks tokenVersion for revocation, sets req.user
+- authorize(...roles): Returns middleware that checks req.user.role against allowed roles; returns 403 if unauthorized
+
+10.4.2 error.middleware.js
+- Maps error types to HTTP status codes:
+  - SequelizeValidationError -> 422
+  - SequelizeUniqueConstraintError -> 409
+  - SequelizeForeignKeyConstraintError -> 400
+  - SequelizeDatabaseError -> 400
+  - JsonWebTokenError -> 401
+  - TokenExpiredError -> 401
+  - AppError (isOperational) -> as set
+  - Other -> 500
+- Logs errors with status >= 500; includes stack trace in dev mode
+
+10.4.3 rateLimiter.middleware.js
+- globalLimiter: 100 requests per 15 min per IP
+- authLimiter: 5 requests per 15 min per IP (skipSuccessfulRequests: true)
+- Both apply standard RateLimit-* headers
+
+10.4.4 sanitize.middleware.js
+- Strips HTML/script tags from req.body using xss package with empty whitelist
+- Recursively processes strings, arrays, and objects
+
+10.4.5 validate.middleware.js
+- Factory: validate(schema, source='body')
+- Validates req[source] against Joi schema with abortEarly: false, stripUnknown: true, allowUnknown: false
+- On error: maps all errors to single message, returns 422 via AppError
+- On success: replaces req[source] with sanitized/coerced values
+
+10.5 CONTROLLER FUNCTIONS
+------------------------------------------
+10.5.1 auth.controller.js
+- register(req, res, next): Creates user (checks email uniqueness), generates access+refresh tokens, hashes refreshToken, returns sanitized user + tokens
+- login(req, res, next): Finds user by email (withSecrets scope), compares password, generates tokens, updates refreshToken hash
+- refresh(req, res, next): Verifies refresh token, fetches user, checks tokenVersion, compares hashed token, rotates both tokens
+- getMe(req, res): Returns req.user (set by protect middleware)
+- resetPassword(req, res, next): Updates password, sets mustChangePassword=false, increments tokenVersion, clears refreshToken
+- logout(req, res, next): Increments tokenVersion, clears refreshToken (invalidates all existing tokens)
+
+10.5.2 customer.controller.js
+- createCustomer(req, res, next): Creates customer from req.body
+- getCustomers(req, res, next): Paginated list with search (name/mobile/email), membership filter, cursor pagination, subqueries for lastServiceName/Date
+- getCustomer(req, res, next): Single customer with serviceHistory (invoiceNumber, finalAmount, date, paymentMode)
+- updateCustomer(req, res, next): Updates customer by ID
+- deleteCustomer(req, res, next): Hard delete
+
+10.5.3 appointment.controller.js
+- bookAppointment(req, res, next): Validates customer+staff exist and active, resolves duration, detects time conflicts (overlap check) with existing non-cancelled appointments, creates appointment, increments staff.totalAppointments
+- getAppointments(req, res, next): Paginated list with date, staff, customer, status filters; includes customer+staff associations
+- getAppointment(req, res, next): Single appointment with customer+staff details
+- updateAppointment(req, res, next): Enforces valid status transitions (scheduled->completed/cancelled/no-show, no-show->scheduled, completed/cancelled are terminal)
+- cancelAppointment(req, res, next): Sets status='cancelled', decrements staff.totalAppointments
+
+10.5.4 invoice.controller.js
+- createInvoice(req, res, next): Validates customer, calculates totalAmount/finalAmount (after discount %), creates invoice, bulk-creates InvoiceServiceItems, attempts inventory deduction (by name match, case-insensitive), logs low-stock warnings, creates CustomerServiceHistory, updates staff metrics (totalServicesCompleted, totalRevenue)
+- getInvoices(req, res, next): Paginated list with customerId, paymentMode, paymentStatus, date range filters; includes customer
+- getInvoice(req, res, next): Single invoice with customer, creator, and service items
+- updateInvoice(req, res, next): Only allows updates to paymentMode, paymentStatus, notes, date (admin-only)
+
+10.5.5 inventory.controller.js
+- addProduct(req, res, next): Creates inventory product
+- getInventory(req, res, next): Paginated list with search (productName LIKE), lowStock filter (quantity <= lowStockThreshold), isLowStock computed field
+- updateProduct(req, res, next): Updates by ID, enriches with isLowStock
+- deleteProduct(req, res, next): Soft delete (sets isActive: false)
+
+10.5.6 staff.controller.js
+- addStaff(req, res, next): Creates staff member
+- getStaff(req, res, next): Paginated list with isActive, search (name), role filters
+- getStaffMember(req, res, next): Single staff with userAccount association
+- updateStaff(req, res, next): Updates by ID
+- markAttendance(req, res, next): Checks for duplicate (staffId+date), creates attendance record
+- getPerformance(req, res, next): Returns totalServicesCompleted, totalRevenue, averageRating, totalAppointments, commission; Cache-Control: public, max-age=60
+
+10.5.7 service.controller.js
+- createService(req, res, next): Creates service with createdBy, sets providers via providedByIds (many-to-many via ServiceStaff), handles unique constraint errors
+- getServices(req, res, next): Paginated list with search (name), includes providers and creator; uses attachFallbackProvider for legacy single-provider services
+- getService(req, res, next): Single service with providers and creator
+- updateService(req, res, next): Updates service, handles unique constraint
+- deleteService(req, res, next): Hard delete
+
+10.5.8 dashboard.controller.js
+- getDashboardSummary(req, res, next): Returns todayAppointments (count), todayRevenue (SUM finalAmount), todayInvoices (count), newCustomersToday, statusBreakdown (by status), paymentBreakdown (by mode with count+total), upcomingAppointments (next 10 non-cancelled), recentInvoices (last 5); Cache-Control: public, max-age=30
+
+10.5.9 reports.controller.js
+- getSalesSummary(req, res, next): Total invoices count, revenue, discount, avg order value with optional date filter + payment mode breakdown; Cache: 60s
+- getMonthlyRevenue(req, res, next): Revenue per month for given year (?year=); Cache: 300s
+- getTopServices(req, res, next): Top N services by revenue from InvoiceServiceItem with date filter; Cache: 120s
+- getStaffPerformance(req, res, next): All active staff with completed appointments count + invoice stats, sorted by revenue descending; Cache: 60s
+
+10.6 VALIDATORS (Joi Schemas)
+------------------------------------------
+auth.validator.js:
+  - registerSchema: name (2-100), email, phone (optional /^[0-9+\-\s()]{7,15}$/), password (8-72), role ('admin'|'staff', default 'staff')
+  - loginSchema: email, password
+  - refreshSchema: refreshToken
+  - resetPasswordSchema: password (6-72)
+
+customer.validator.js:
+  - createCustomerSchema: name (2-100), mobile (pattern), email (optional), gender (optional), address (optional), membership (default 'new'), notes (max 500, optional)
+  - updateCustomerSchema: same fields optional + isActive boolean; .min(1)
+  - customerQuerySchema: page, limit (1-50, default 10), search, membership, cursor, select
+
+appointment.validator.js:
+  - createAppointmentSchema: customerId, serviceId (optional), staffId, bookingDate (ISO, min 'now'), slotTime (must be VALID_TIME_SLOTS), duration (5-480, optional), notes (max 300, optional)
+  - updateAppointmentSchema: serviceId, staffId, bookingDate, slotTime, status, duration, notes; .min(1)
+  - appointmentQuerySchema: page, limit, bookingDate, staffId, customerId, status, startDate, endDate, select
+
+invoice.validator.js:
+  - createInvoiceSchema: customerId, services (array min 1 of serviceItemSchema), discount (0-100, default 0), paymentMode (required), paymentStatus (default 'paid'), notes (max 300), date, staffId
+  - updateInvoiceSchema: paymentMode, paymentStatus, notes, date; .min(1)
+  - invoiceQuerySchema: page, limit, customerId, startDate, endDate, paymentMode, paymentStatus
+  - serviceItemSchema: name (1-100, required), price (min 0, required), quantity (min 1, default 1)
+
+inventory.validator.js:
+  - createInventorySchema: productName (2-150), quantity (min 0), unit (default 'pcs'), supplier (optional), costPrice (optional), lowStockThreshold (default 10)
+  - updateInventorySchema: same optional + isActive; .min(1)
+  - inventoryQuerySchema: page, limit, search, lowStock (boolean), select
+
+service.validator.js:
+  - createServiceSchema: serviceName (2-100), duration (min 5), price (min 0), providedByIds (array of positive ints, default [])
+  - updateServiceSchema: serviceName, duration, price; .min(1)
+  - serviceQuerySchema: page, limit, search
+
+staff.validator.js:
+  - createStaffSchema: name (2-100), email (optional), phone (optional), role (2-50), specialization (array, default []), commission (0-100, default 0), userId (optional)
+  - updateStaffSchema: same optional + isActive; .min(1)
+  - attendanceSchema: date (ISO), status ('present'|'absent'|'half-day'|'leave'), checkIn (HH:MM), checkOut (HH:MM), notes (max 200)
+  - staffQuerySchema: page, limit, search, role, isActive, select
+
+10.7 UTILITY FUNCTIONS
+------------------------------------------
+AppError.js:
+  - AppError(message, statusCode): Custom error with statusCode, status ('fail'|'error'), isOperational=true, captured stack trace
+
+apiResponse.js:
+  - sendSuccess(res, statusCode=200, message='Success', data=null, meta=null): { success: true, message, data?, meta? }
+  - sendError(res, statusCode=500, message='Internal Server Error', error=null): { success: false, message, error? } (error only in dev)
+
+generateTokens.js:
+  - generateAccessToken(payload): Signs with JWT_ACCESS_SECRET, expires JWT_ACCESS_EXPIRES (default 15m, actual 8h)
+  - generateRefreshToken(payload): Signs with JWT_REFRESH_SECRET, expires JWT_REFRESH_EXPIRES (default 7d)
+  - verifyToken(token, secret): Returns decoded payload or throws
+
+logger.js:
+  - Winston logger with transports:
+    - error.log: level error, max 10MB, 5 files
+    - combined.log: all levels, max 10MB, 5 files
+    - Console (dev only): with colors
+  - Format: YYYY-MM-DD HH:mm:ss [level]: message
+  - Default level: debug (dev), warn (production)
+
+paginate.js:
+  - getPagination(query): Returns { offset, limit (clamped 1-50), page, cursor, buildMeta(total, docs) }
+  - buildCursorFilter(cursor): Returns { id: { [Op.gt]: cursor } }
+  - parseFieldSelect(select): Parses comma-separated fields, filters out forbidden (password, refreshToken)
+
+
+====================================================================
+11. COMPLETE API ENDPOINTS
+====================================================================
+
+AUTH (6 endpoints) - Base: /api/auth
+  POST   /register       Public     authLimiter, registerSchema          -> register
+  POST   /login          Public     authLimiter, loginSchema             -> login
+  POST   /refresh        Public     authLimiter, refreshSchema            -> refresh
+  GET    /me             Bearer     authLimiter, protect                  -> getMe
+  POST   /reset-password Bearer     authLimiter, protect, resetPasswordSchema -> resetPassword
+  POST   /logout         Bearer     authLimiter, protect                  -> logout
+
+CUSTOMERS (5 endpoints) - Base: /api/customers (all protected)
+  GET    /               Bearer     customerQuerySchema (query)          -> getCustomers
+  POST   /               Bearer     createCustomerSchema                 -> createCustomer
+  GET    /:id            Bearer     -                                    -> getCustomer
+  PATCH  /:id            Bearer     updateCustomerSchema                 -> updateCustomer
+  DELETE /:id            Admin      authorize('admin')                   -> deleteCustomer
+
+APPOINTMENTS (5 endpoints) - Base: /api/appointments (all protected)
+  GET    /               Bearer     appointmentQuerySchema (query)       -> getAppointments
+  POST   /               Bearer     createAppointmentSchema              -> bookAppointment
+  GET    /:id            Bearer     -                                    -> getAppointment
+  PATCH  /:id            Bearer     updateAppointmentSchema              -> updateAppointment
+  PATCH  /:id/cancel     Bearer     -                                    -> cancelAppointment
+
+INVOICES (4 endpoints) - Base: /api/invoices (all protected)
+  GET    /               Bearer     invoiceQuerySchema (query)           -> getInvoices
+  POST   /               Bearer     createInvoiceSchema                  -> createInvoice
+  GET    /:id            Bearer     -                                    -> getInvoice
+  PATCH  /:id            Admin      authorize('admin'), updateInvoiceSchema -> updateInvoice
+
+INVENTORY (4 endpoints) - Base: /api/inventory (all protected)
+  GET    /               Bearer     inventoryQuerySchema (query)         -> getInventory
+  POST   /               Admin      authorize('admin'), createInventorySchema -> addProduct
+  PATCH  /:id            Admin      authorize('admin'), updateInventorySchema -> updateProduct
+  DELETE /:id            Admin      authorize('admin')                   -> deleteProduct
+
+STAFF (6 endpoints) - Base: /api/staff (all protected)
+  GET    /               Bearer     staffQuerySchema (query)             -> getStaff
+  POST   /               Admin      authorize('admin'), createStaffSchema -> addStaff
+  GET    /:id            Bearer     -                                    -> getStaffMember
+  PATCH  /:id            Admin      authorize('admin'), updateStaffSchema -> updateStaff
+  POST   /:id/attendance Bearer     attendanceSchema                     -> markAttendance
+  GET    /:id/performance Bearer    -                                    -> getPerformance
+
+SERVICES (5 endpoints) - Base: /api/services (all protected)
+  GET    /               Bearer     serviceQuerySchema (query)           -> getServices
+  POST   /               Admin/Staff authorize('admin','staff'), createServiceSchema -> createService
+  GET    /:id            Bearer     -                                    -> getService
+  PATCH  /:id            Admin      authorize('admin'), updateServiceSchema -> updateService
+  DELETE /:id            Admin      authorize('admin')                   -> deleteService
+
+DASHBOARD (1 endpoint) - Base: /api/dashboard
+  GET    /               Admin      protect, authorize('admin')          -> getDashboardSummary
+
+REPORTS (4 endpoints) - Base: /api/reports (all admin-only)
+  GET    /sales                      protect, authorize('admin')         -> getSalesSummary
+  GET    /revenue/monthly            protect, authorize('admin')         -> getMonthlyRevenue
+  GET    /services/top               protect, authorize('admin')         -> getTopServices
+  GET    /staff/performance          protect, authorize('admin')         -> getStaffPerformance
+
+TOTAL: 41 unique API endpoints
+
+
+====================================================================
+12. API RESPONSE FORMAT
+====================================================================
+
+Success:  { success: true, message: "...", data: {...}, meta?: { total, page, limit, totalPages, hasNextPage, hasPrevPage, nextCursor? } }
+Error:    { success: false, message: "..." }  (+ error in dev mode)
+
+
+====================================================================
+13. USEFUL COMMANDS
+====================================================================
+
+Backend (Server/):
+  npm run dev          — Start with auto-restart (nodemon)
+  npm start            — Start without auto-restart
+  npm test             — Run tests (vitest)
+  npm run migrate      — Run Sequelize migrations
+  npm run migrate:undo — Undo last migration
+  npm run lint         — Lint code (ESLint)
+
+Frontend (Client/):
+  npm run dev          — Start Vite dev server
+  npm run build        — Build for production
+  npm run preview      — Preview production build
+  npm run lint         — Lint code (ESLint)

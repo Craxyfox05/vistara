@@ -4,6 +4,7 @@ import {
   getInvoices,
   getInvoice,
   updateInvoice,
+  deleteInvoice,
 } from '../controllers/invoice.controller.js';
 import { protect, authorize } from '../middleware/auth.middleware.js';
 import validate from '../middleware/validate.middleware.js';
@@ -26,6 +27,7 @@ router
 router
   .route('/:id')
   .get(getInvoice)
-  .patch(authorize('admin'), validate(updateInvoiceSchema), updateInvoice);
+  .patch(authorize('admin'), validate(updateInvoiceSchema), updateInvoice)
+  .delete(authorize('admin'), deleteInvoice); // Only admins can delete
 
 export default router;

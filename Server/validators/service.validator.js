@@ -8,12 +8,16 @@ export const createServiceSchema = Joi.object({
   price: Joi.number().min(0).required().messages({
     'number.min': 'Price cannot be negative',
   }),
+  category: Joi.string().trim().max(50).optional().allow(''),
+  providedByIds: Joi.array().items(Joi.number().integer().positive()).default([]),
 });
 
 export const updateServiceSchema = Joi.object({
   serviceName: Joi.string().trim().min(2).max(100),
   duration: Joi.number().integer().min(5),
   price: Joi.number().min(0),
+  category: Joi.string().trim().max(50).optional().allow(''),
+  providedByIds: Joi.array().items(Joi.number().integer().positive()).optional(),
 }).min(1);
 
 export const serviceQuerySchema = Joi.object({

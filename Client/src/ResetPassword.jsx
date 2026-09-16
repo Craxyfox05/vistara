@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, CheckCircle, Eye, EyeOff } from 'lucide-react';
+import { resetPassword } from './apiService';
 
 function ResetPassword() {
   const [password, setPassword] = useState('');
@@ -8,6 +9,7 @@ function ResetPassword() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,70 +26,63 @@ function ResetPassword() {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/auth/reset-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${sessionStorage.getItem('access_token')}`
-        },
-        body: JSON.stringify({ password })
-      });
-
-      const data = await response.json();
-
-      if (response.ok || data.success) {
-        setSuccess(true);
-        sessionStorage.clear();
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 2000);
-      } else {
-        setError(data.message || 'Failed to update password.');
-      }
-    } catch (err) {
-      // DEMO AUTO-SUCCESS FALLBACK
+      setSubmitting(true);
+      await resetPassword(password);
       setSuccess(true);
       sessionStorage.clear();
       setTimeout(() => {
         window.location.href = '/login';
       }, 2000);
+    } catch (err) {
+      setError(err.message || 'Failed to update password.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="d-flex justify-content-center align-items-center vh-100 bg-light">
-      <div className="card p-4 shadow-sm" style={{ width: '400px', borderRadius: '12px' }}>
+    <div className="d-flex justify-content-center align-items-center min-vh-100 bg-light px-3 py-4">
+      <div 
+        className="card border-0 shadow-sm p-3 p-sm-4 bg-white mobile-auth-card" 
+        style={{ width: '100%', maxWidth: '400px', borderRadius: '12px' }}
+      >
         <div className="text-center mb-4">
-          <div className="bg-primary text-white d-inline-block p-3 rounded-circle mb-2">
+          <div 
+            className="text-white d-inline-flex align-items-center justify-content-center p-3 rounded-circle mb-2.5"
+            style={{ backgroundColor: '#1d352e', width: '56px', height: '56px' }}
+          >
             <Lock size={24} />
           </div>
-          <h4 className="fw-bold mb-1">Set New Password</h4>
-          <p className="text-muted small">Please update your temporary password to secure your account.</p>
+          <h4 className="fw-black text-dark mb-1 mobile-card-title">Set New Password</h4>
+          <p className="text-muted small mb-0 px-1">Please update your temporary password to secure your account.</p>
         </div>
 
-        {error && <div className="alert alert-danger py-2 small">{error}</div>}
+        {error && <div className="alert alert-danger py-2.5 px-3 small border-0 shadow-xs mb-3 rounded-2">{error}</div>}
         {success && (
-          <div className="alert alert-success py-2 small d-flex align-items-center gap-2">
-            <CheckCircle size={16} /> Password updated! Redirecting to login...
+          <div className="alert alert-success py-2.5 px-3 small d-flex align-items-start gap-2 border-0 shadow-xs mb-0 rounded-2">
+            <CheckCircle size={16} className="mt-0.5 flex-shrink-0 text-success" /> 
+            <span className="fw-semibold">Password updated! Redirecting to login...</span>
           </div>
         )}
 
         {!success && (
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
+            {/* New Password Input Group */}
             <div className="mb-3">
-              <label className="form-label small fw-medium text-secondary mb-1">New Password</label>
-              <div className="input-group">
+              <label className="form-label small fw-semibold text-secondary mb-1">New Password</label>
+              <div className="input-group rounded-2 overflow-hidden border">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className="form-control text-dark"
+                  className="form-control text-dark border-0 bg-transparent py-2.5 px-3"
                   placeholder="Enter new password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
+                  style={{ fontSize: '14px' }}
                 />
                 <button
                   type="button"
-                  className="input-group-text bg-light text-muted"
+                  className="btn btn-light border-0 text-muted px-3 d-flex align-items-center justify-content-center bg-light"
                   onClick={() => setShowPassword(!showPassword)}
                   style={{ cursor: 'pointer' }}
                 >
@@ -96,20 +91,22 @@ function ResetPassword() {
               </div>
             </div>
 
+            {/* Confirm Password Input Group */}
             <div className="mb-4">
-              <label className="form-label small fw-medium text-secondary mb-1">Confirm New Password</label>
-              <div className="input-group">
+              <label className="form-label small fw-semibold text-secondary mb-1">Confirm New Password</label>
+              <div className="input-group rounded-2 overflow-hidden border">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
-                  className="form-control text-dark"
+                  className="form-control text-dark border-0 bg-transparent py-2.5 px-3"
                   placeholder="Confirm new password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
+                  style={{ fontSize: '14px' }}
                 />
                 <button
                   type="button"
-                  className="input-group-text bg-light text-muted"
+                  className="btn btn-light border-0 text-muted px-3 d-flex align-items-center justify-content-center bg-light"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   style={{ cursor: 'pointer' }}
                 >
@@ -118,12 +115,44 @@ function ResetPassword() {
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-100 py-2 fw-semibold">
-              Update Password
+            {/* Action Commit Button */}
+            <button 
+              type="submit" 
+              disabled={submitting}
+              className="btn btn-dark w-100 py-2.5 fw-bold text-white shadow-sm border-0 rounded-3 text-uppercase tracking-wider transition-all"
+              style={{ backgroundColor: '#1d352e', fontSize: '13px' }}
+            >
+              {submitting ? 'Updating Account...' : 'Update Password'}
             </button>
           </form>
         )}
       </div>
+
+      <style>{`
+        .fw-black { font-weight: 800 !important; }
+        .mb-2.5 { margin-bottom: 10px !important; }
+        .shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        
+        .input-group input:focus {
+          outline: none !important;
+          box-shadow: none !important;
+          background-color: transparent !important;
+        }
+        .input-group:focus-within {
+          border-color: #1d352e !important;
+          box-shadow: 0 0 0 0.25rem rgba(29, 53, 46, 0.15) !important;
+        }
+
+        @media (max-width: 440px) {
+          .mobile-auth-card {
+            padding: 1.25rem !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03) !important;
+          }
+          .mobile-card-title {
+            font-size: 1.25rem !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

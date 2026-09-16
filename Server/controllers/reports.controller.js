@@ -4,6 +4,8 @@ import Invoice from '../models/Invoice.model.js';
 import InvoiceServiceItem from '../models/InvoiceServiceItem.model.js';
 import Appointment from '../models/Appointment.model.js';
 import Staff from '../models/Staff.model.js';
+import Service from '../models/Service.model.js';
+import User from '../models/User.model.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 const buildDateFilter = (startDate, endDate) => {
@@ -25,7 +27,7 @@ export const getSalesSummary = async (req, res, next) => {
       attributes: [
         [sequelize.fn('COUNT', sequelize.col('id')), 'totalInvoices'],
         [sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.col('final_amount')), 0), 'totalRevenue'],
-        [sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.literal('total_amount * discount / 100')), 0), 'totalDiscount'],
+        [sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.col('discount')), 0), 'totalDiscount'],
         [sequelize.fn('COALESCE', sequelize.fn('AVG', sequelize.col('final_amount')), 0), 'avgOrderValue'],
       ],
       raw: true,
@@ -35,10 +37,12 @@ export const getSalesSummary = async (req, res, next) => {
       where: dateWhere,
       attributes: [
         'paymentMode',
-        [sequelize.fn('COUNT', sequelize.col('id')), 'count'],
+        'createdBy',
+        [sequelize.fn('COUNT', sequelize.col('Invoice.id')), 'count'],
         [sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.col('final_amount')), 0), 'total'],
       ],
-      group: ['paymentMode'],
+      include: [{ model: User, as: 'creator', attributes: ['name'], required: false }],
+      group: ['paymentMode', 'createdBy', 'creator.id'],
       order: [[sequelize.literal('total'), 'DESC']],
       raw: true,
     });
@@ -53,6 +57,7 @@ export const getSalesSummary = async (req, res, next) => {
       } : { totalInvoices: 0, totalRevenue: 0, totalDiscount: 0, avgOrderValue: 0 },
       paymentBreakdown: paymentBreakdown.map((p) => ({
         mode: p.paymentMode,
+        cashier: p['creator.name'] || null,
         count: parseInt(p.count, 10),
         total: parseFloat(p.total),
       })),
@@ -204,6 +209,45 @@ export const getStaffPerformance = async (req, res, next) => {
       userIdToStaffId[s.userId] = s.id;
     });
 
+    const categoryServiceRows = await Service.findAll({
+      attributes: ['serviceName', 'category'],
+      raw: true,
+    });
+    const categoryByName = {};
+    categoryServiceRows.forEach((s) => {
+      if (s.category) {
+        categoryByName[s.serviceName] = s.category;
+      }
+    });
+
+    const staffCategoryMap = {};
+    if (staffUserIds.length > 0 && Object.keys(categoryByName).length > 0) {
+      const itemInclude = {
+        model: Invoice,
+        as: 'invoice',
+        attributes: ['createdBy'],
+        required: true,
+      };
+      if (hasInvoiceFilter) {
+        itemInclude.where = invoiceDateWhere;
+      }
+      const itemRows = await InvoiceServiceItem.findAll({
+        include: [itemInclude],
+        attributes: ['name'],
+        raw: true,
+      });
+      itemRows.forEach((r) => {
+        const staffId = userIdToStaffId[r['invoice.createdBy']];
+        if (!staffId) {
+          return;
+        }
+        const category = categoryByName[r.name];
+        if (category) {
+          (staffCategoryMap[staffId] = staffCategoryMap[staffId] || new Set()).add(category);
+        }
+      });
+    }
+
     const invoiceMap = {};
     invoiceStats.forEach((inv) => {
       const staffId = userIdToStaffId[inv.createdBy];
@@ -228,6 +272,7 @@ export const getStaffPerformance = async (req, res, next) => {
           completedAppointments: apptMap[plain.id] || 0,
           totalRevenue: inv ? inv.revenue : 0,
           invoiceCount: inv ? inv.invoiceCount : 0,
+          categories: staffCategoryMap[plain.id] ? [...staffCategoryMap[plain.id]] : [],
         };
       })
       .sort((a, b) => b.totalRevenue - a.totalRevenue);

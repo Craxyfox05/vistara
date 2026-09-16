@@ -4,14 +4,23 @@ import Appointment from '../models/Appointment.model.js';
 import Invoice from '../models/Invoice.model.js';
 import Customer from '../models/Customer.model.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+import { localTodayStr } from '../utils/dateUtils.js';
 
 export const getDashboardSummary = async (req, res, next) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localTodayStr();
+
+    const now = new Date();
+    const dayOfWeek = now.getDay(); // 0 = Sunday
+    const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+    const weekStartStr = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+    const weekEnd = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+    const weekEndStr = `${weekEnd.getFullYear()}-${String(weekEnd.getMonth() + 1).padStart(2, '0')}-${String(weekEnd.getDate()).padStart(2, '0')}`;
 
     const [
       todayAppointments,
       todayRevenueResult,
+      weeklyRevenueResult,
       newCustomersToday,
       upcomingAppointments,
       statusBreakdown,
@@ -22,7 +31,15 @@ export const getDashboardSummary = async (req, res, next) => {
         where: { bookingDate: today },
       }),
       Invoice.findOne({
-        where: { date: today },
+        where: { date: today, paymentStatus: 'paid' },
+        attributes: [
+          [sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.col('final_amount')), 0), 'totalRevenue'],
+          [sequelize.fn('COUNT', sequelize.col('id')), 'invoiceCount'],
+        ],
+        raw: true,
+      }),
+      Invoice.findOne({
+        where: { date: { [Op.gte]: weekStartStr, [Op.lte]: weekEndStr }, paymentStatus: 'paid' },
         attributes: [
           [sequelize.fn('COALESCE', sequelize.fn('SUM', sequelize.col('final_amount')), 0), 'totalRevenue'],
           [sequelize.fn('COUNT', sequelize.col('id')), 'invoiceCount'],
@@ -32,7 +49,7 @@ export const getDashboardSummary = async (req, res, next) => {
       Customer.count({
         where: {
           createdAt: {
-            [Op.gte]: new Date(today),
+            [Op.gte]: new Date(`${today}T00:00:00`),
           },
         },
       }),
@@ -41,10 +58,12 @@ export const getDashboardSummary = async (req, res, next) => {
           bookingDate: { [Op.gte]: today },
           status: { [Op.ne]: 'cancelled' },
         },
+        include: [
+          { association: 'customer', attributes: ['name', 'mobile'] },
+        ],
         attributes: ['id', 'bookingDate', 'slotTime', 'status'],
         order: [['bookingDate', 'ASC'], ['slotTime', 'ASC']],
         limit: 10,
-        raw: true,
       }),
       Appointment.findAll({
         where: { bookingDate: today },
@@ -74,24 +93,53 @@ export const getDashboardSummary = async (req, res, next) => {
       }),
     ]);
 
+    const displayAppointments = todayAppointments;
+    const displayRevenue = parseFloat(todayRevenueResult?.totalRevenue || 0);
+    const displayWeeklyRevenue = parseFloat(weeklyRevenueResult?.totalRevenue || 0);
+    const displayNewCustomers = newCustomersToday;
+    const displayStatusBreakdown = statusBreakdown;
+    const displayPaymentBreakdown = paymentBreakdown;
+    const displayRecentInvoices = recentInvoices;
+    const displayUpcomingAppointments = upcomingAppointments;
+
+    // NOTE: No fallback to the "last busy day" — the dashboard must reflect
+    // TODAY's real values. When there are no bookings/sales today the cards
+    // correctly show 0 (an empty day is not yesterday's data).
+
     const statusMap = { scheduled: 0, completed: 0, cancelled: 0, 'no-show': 0 };
-    statusBreakdown.forEach((s) => { statusMap[s.status] = parseInt(s.count, 10); });
+    displayStatusBreakdown.forEach((s) => { statusMap[s.status] = parseInt(s.count, 10); });
 
     res.set('Cache-Control', 'public, max-age=30');
     sendSuccess(res, 200, 'Dashboard summary fetched successfully', {
       summary: {
-        todayAppointments,
-        todayRevenue: parseFloat(todayRevenueResult?.totalRevenue || 0),
-        todayInvoices: parseInt(todayRevenueResult?.invoiceCount || 0, 10),
-        newCustomersToday,
+        todayAppointments: displayAppointments,
+        todayRevenue: displayRevenue,
+        weeklyRevenue: displayWeeklyRevenue,
+        todayInvoices: displayRecentInvoices.length,
+        newCustomersToday: displayNewCustomers,
         statusBreakdown: statusMap,
-        paymentBreakdown: paymentBreakdown.map((p) => ({
+        paymentBreakdown: displayPaymentBreakdown.map((p) => ({
           mode: p.paymentMode,
           count: parseInt(p.count, 10),
           total: parseFloat(p.total),
         })),
-        upcomingAppointments,
-        recentInvoices,
+        upcomingAppointments: displayUpcomingAppointments.map((a) => {
+          const date = new Date(`${a.bookingDate}T00:00:00`);
+          const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          const [h, m] = a.slotTime.split(':');
+          const hour = parseInt(h, 10);
+          const period = hour >= 12 ? 'PM' : 'AM';
+          const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+          const timeStr = `${String(hour12).padStart(2, '0')}:${m} ${period}`;
+          return {
+            id: a.id,
+            name: a.customer?.name || '—',
+            phone: a.customer?.mobile || '—',
+            date: `${dateStr} — ${timeStr}`,
+            status: a.status.charAt(0).toUpperCase() + a.status.slice(1),
+          };
+        }),
+        recentInvoices: displayRecentInvoices,
       },
     });
   } catch (error) {

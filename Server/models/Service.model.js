@@ -29,6 +29,10 @@ const Service = sequelize.define('Service', {
       min: { args: [0], msg: 'Price cannot be negative' },
     },
   },
+  category: {
+    type: DataTypes.STRING(50),
+    allowNull: true,
+  },
   createdBy: {
     type: DataTypes.INTEGER,
     allowNull: false,
@@ -36,10 +40,6 @@ const Service = sequelize.define('Service', {
 }, {
   tableName: 'services',
   underscored: true,
-  indexes: [
-    { fields: ['service_name'] },
-    { fields: ['created_by'] },
-  ],
 });
 
 export default Service;

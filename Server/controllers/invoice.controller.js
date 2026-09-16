@@ -5,6 +5,7 @@ import InvoiceServiceItem from '../models/InvoiceServiceItem.model.js';
 import Customer from '../models/Customer.model.js';
 import CustomerServiceHistory from '../models/CustomerServiceHistory.model.js';
 import Inventory from '../models/Inventory.model.js';
+import Payment from '../models/Payment.model.js';
 import Staff from '../models/Staff.model.js';
 import AppError from '../utils/AppError.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -13,20 +14,25 @@ import logger from '../utils/logger.js';
 
 export const createInvoice = async (req, res, next) => {
   try {
-    const { customerId, services, discount, paymentMode, paymentStatus, notes, date, staffId } = req.body;
+    const { customerId, services, discount, paymentMode, paymentStatus, notes, date, staffId, guestCustomerName, guestCustomerMobile } = req.body;
 
-    const customer = await Customer.findByPk(customerId);
-    if (!customer) {return next(new AppError('Customer not found', 404));}
-    if (!customer.isActive) {return next(new AppError('Cannot create invoice for deactivated customer', 400));}
+    let customer = null;
+    if (customerId) {
+      customer = await Customer.findByPk(customerId);
+      if (!customer) {return next(new AppError('Customer not found', 404));}
+      if (!customer.isActive) {return next(new AppError('Cannot create invoice for deactivated customer', 400));}
+    }
 
     const totalAmount = services.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0,
     );
-    const finalAmount = Math.max(0, parseFloat((totalAmount - (totalAmount * (discount || 0)) / 100).toFixed(2)));
+    const finalAmount = Math.max(0, parseFloat((totalAmount - (discount || 0)).toFixed(2)));
 
     const invoice = await Invoice.create({
-      customerId,
+      customerId: customer ? customer.id : null,
+      guestCustomerName: customer ? null : (guestCustomerName || null),
+      guestCustomerMobile: customer ? null : (guestCustomerMobile || null),
       totalAmount,
       discount: discount || 0,
       finalAmount,
@@ -74,7 +80,9 @@ export const createInvoice = async (req, res, next) => {
 
     await Promise.allSettled(deductionPromises);
 
-    await CustomerServiceHistory.create({ customerId, invoiceId: invoice.id });
+    if (customer) {
+      await CustomerServiceHistory.create({ customerId: customer.id, invoiceId: invoice.id });
+    }
 
     if (staffId) {
       await Staff.increment(
@@ -121,6 +129,7 @@ export const getInvoices = async (req, res, next) => {
       attributes: fieldSelect || undefined,
       include: [
         { association: 'customer', attributes: ['name', 'mobile'] },
+        { association: 'creator', attributes: ['name'] },
       ],
       offset,
       limit,
@@ -179,6 +188,28 @@ export const updateInvoice = async (req, res, next) => {
 
     sendSuccess(res, 200, 'Invoice updated successfully', { invoice: updated });
   } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteInvoice = async (req, res, next) => {
+  const t = await sequelize.transaction();
+  try {
+    const invoice = await Invoice.findByPk(req.params.id, { transaction: t });
+    if (!invoice) {
+      await t.rollback();
+      return next(new AppError('Invoice not found', 404));
+    }
+
+    await InvoiceServiceItem.destroy({ where: { invoiceId: invoice.id }, transaction: t });
+    await Payment.destroy({ where: { invoiceId: invoice.id }, transaction: t });
+    await CustomerServiceHistory.destroy({ where: { invoiceId: invoice.id }, transaction: t });
+    await invoice.destroy({ transaction: t });
+
+    await t.commit();
+    sendSuccess(res, 200, 'Invoice deleted successfully');
+  } catch (error) {
+    await t.rollback();
     next(error);
   }
 };

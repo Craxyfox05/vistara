@@ -27,3 +27,10 @@ export const resetPasswordSchema = Joi.object({
     'string.min': 'Password must be at least 6 characters',
   }),
 });
+
+export const adminResetPasswordSchema = Joi.object({
+  userId: Joi.number().integer().positive().required(),
+  password: Joi.string().min(8).max(72).required().messages({
+    'string.min': 'Password must be at least 8 characters',
+  }),
+});

@@ -1,0 +1,12 @@
+{
+  "name": "vistara-app-deploy",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix Client install && npm --prefix Client run build && npm --prefix Server install",
+    "start": "node Server/server.js"
+  },
+  "dependencies": {
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1"
+  }
+}

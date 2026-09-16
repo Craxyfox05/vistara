@@ -1,5 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
@@ -21,11 +23,29 @@ import staffRoutes from './routes/staff.routes.js';
 import serviceRoutes from './routes/service.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 import reportsRoutes from './routes/reports.routes.js';
+import attendanceRoutes from './routes/attendance.routes.js';
+import permissionsRoutes from './routes/permissions.routes.js';
+import membershipPlanRoutes from './routes/membershipPlan.routes.js';
+import subscriptionRoutes from './routes/subscription.routes.js';
+import enquiryRoutes from './routes/enquiry.routes.js';
+import membershipSettingRoutes from './routes/membershipSetting.routes.js';
 
-await connectDB();
+connectDB().catch((error) => {
+  logger.error(`Database connection failed: ${error.message}`);
+  process.exit(1);
+});
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+app.set('trust proxy', 1);
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const clientDistPath = path.join(__dirname, '../Client/dist');
+
+app.use('/assets', express.static(path.join(clientDistPath, 'assets')));
+app.use(express.static(clientDistPath));
 
 app.use(helmet());
 
@@ -96,6 +116,20 @@ app.use(`${API_PREFIX}/staff`, staffRoutes);
 app.use(`${API_PREFIX}/services`, serviceRoutes);
 app.use(`${API_PREFIX}/dashboard`, dashboardRoutes);
 app.use(`${API_PREFIX}/reports`, reportsRoutes);
+app.use(`${API_PREFIX}/attendance`, attendanceRoutes);
+app.use(`${API_PREFIX}/permissions`, permissionsRoutes);
+app.use(`${API_PREFIX}/membership-plans`, membershipPlanRoutes);
+app.use(`${API_PREFIX}/subscriptions`, subscriptionRoutes);
+app.use(`${API_PREFIX}/enquiries`, enquiryRoutes);
+app.use(`${API_PREFIX}/membership-settings`, membershipSettingRoutes);
+
+
+app.get('*', (req, res, next) => {
+  if (!req.originalUrl.startsWith('/api/')) {
+    return res.sendFile(path.join(clientDistPath, 'index.html'));
+  }
+  next();
+});
 
 app.all('*', (req, res) => {
   res.status(404).json({
@@ -103,6 +137,8 @@ app.all('*', (req, res) => {
     message: `Route ${req.method} ${req.originalUrl} not found`,
   });
 });
+
+app.use(errorHandler);
 
 app.use(errorHandler);
 

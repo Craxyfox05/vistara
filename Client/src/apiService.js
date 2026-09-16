@@ -1,4 +1,4 @@
-const API_BASE = '/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 function getAuthHeaders() {
   const token = sessionStorage.getItem('access_token');
@@ -48,7 +48,7 @@ function clearSessionAndRedirect() {
   }
 }
 
-async function apiRequest(endpoint, options = {}) {
+export async function apiRequest(endpoint, options = {}) {
   const { method = 'GET', body, params, isRetry = false } = options;
   let url = `${API_BASE}${endpoint}`;
   if (params) {

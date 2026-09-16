@@ -107,14 +107,7 @@ function PaymentHistory() {
       if (typeof API.deleteInvoice === 'function') {
         await API.deleteInvoice(paymentId);
       } else {
-        const token = sessionStorage.getItem('access_token') || '';
-        await fetch(`/api/invoices/${paymentId}`, {
-          method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        });
+        await API.apiRequest(`/invoices/${paymentId}`, { method: 'DELETE' });
       }
 
       setPayments(prev => prev.filter(item => item.id !== paymentId));

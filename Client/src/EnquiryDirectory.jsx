@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserCheck, Plus, Search, Pencil, Check, X, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
-import { getEnquiries, updateEnquiry, convertEnquiry } from './apiService';
+import { apiRequest, getEnquiries, updateEnquiry, convertEnquiry } from './apiService';
 
 function EnquiryDirectory() {
   const navigate = useNavigate();
@@ -30,7 +30,6 @@ function EnquiryDirectory() {
   const loadEnquiries = async () => {
     setLoading(true);
     try {
-      const token = sessionStorage.getItem('access_token') || '';
       let res;
       
       if (typeof getEnquiries === 'function') {
@@ -39,12 +38,7 @@ function EnquiryDirectory() {
       
       // Direct fetch fallback if getEnquiries returns null or empty
       if (!res) {
-        res = await fetch('/api/enquiries', {
-          headers: {
-            'Authorization': token ? `Bearer ${token}` : '',
-            'Content-Type': 'application/json'
-          }
-        }).then(r => r.json()).catch(() => null);
+        res = await apiRequest('/enquiries').catch(() => null);
       }
 
       console.log("Raw Enquiries API Response:", res);
@@ -96,14 +90,7 @@ function EnquiryDirectory() {
       if (typeof convertEnquiry === 'function') {
         await convertEnquiry(prospect.id);
       } else {
-        const token = sessionStorage.getItem('access_token') || '';
-        await fetch(`/api/enquiries/${prospect.id}/convert`, {
-          method: 'POST',
-          headers: {
-            'Authorization': token ? `Bearer ${token}` : '',
-            'Content-Type': 'application/json'
-          }
-        });
+        await apiRequest(`/enquiries/${prospect.id}/convert`, { method: 'POST' });
       }
       setEnquiries((prev) => prev.filter((item) => item.id !== prospect.id));
       alert(`${prospect.name} successfully migrated to the Permanent Customer Directory!`);

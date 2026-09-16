@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import helmet from 'helmet';
@@ -43,9 +44,12 @@ app.set('trust proxy', 1);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const clientDistPath = path.join(__dirname, '../Client/dist');
+const hasClientBuild = fs.existsSync(path.join(clientDistPath, 'index.html'));
 
-app.use('/assets', express.static(path.join(clientDistPath, 'assets')));
-app.use(express.static(clientDistPath));
+if (hasClientBuild) {
+  app.use('/assets', express.static(path.join(clientDistPath, 'assets')));
+  app.use(express.static(clientDistPath));
+}
 
 app.use(helmet());
 
@@ -125,7 +129,7 @@ app.use(`${API_PREFIX}/membership-settings`, membershipSettingRoutes);
 
 
 app.get('*', (req, res, next) => {
-  if (!req.originalUrl.startsWith('/api/')) {
+  if (hasClientBuild && !req.originalUrl.startsWith('/api/')) {
     return res.sendFile(path.join(clientDistPath, 'index.html'));
   }
   next();

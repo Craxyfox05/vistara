@@ -129,6 +129,9 @@ export const login = async (email, password) => {
     method: 'POST',
     body: { email, password },
   });
+  if (!json?.data?.accessToken || !json?.data?.user) {
+    throw new Error(json?.message || 'Login failed: the backend returned an invalid response.');
+  }
   return json.data;
 };
 

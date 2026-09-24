@@ -31,7 +31,7 @@ function ResetPassword() {
       setSuccess(true);
       sessionStorage.clear();
       setTimeout(() => {
-        window.location.href = '/login';
+        window.location.href = '/';
       }, 2000);
     } catch (err) {
       setError(err.message || 'Failed to update password.');

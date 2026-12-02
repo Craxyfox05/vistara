@@ -1,0 +1,15 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1. Direct legacy /login requests to /
+  RewriteRule ^login/?$ / [R=302,L]
+
+  # 2. Never rewrite existing files or directories
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 3. For any other SPA route (e.g. /staff-dashboard, /reset-password, /appointments), rewrite to index.html
+  RewriteRule ^ index.html [L]
+</IfModule>

@@ -1,0 +1,37 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+dist/
+dist-ssr/
+*.local
+logs/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local junk
+*.msi
+*.exe
+SPA_Development_Plan.xlsx
+
+# Deploy secrets
+Server/deploy/.env
+Server/deploy/.env.production
+*.pem
+
+*.msi
+*.xlsx
+*.zip
+*.exe
+node_modules/
+.env
+.env.*
+dist/
+dist-ssr/

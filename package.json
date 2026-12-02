@@ -1,0 +1,23 @@
+{
+  "name": "vistara-app-root",
+  "private": true,
+  "description": "Vistara ERP — Client + Server workspace",
+  "scripts": {
+    "install:all": "npm install --prefix Server && npm install --prefix Client",
+    "dev:server": "npm run dev --prefix Server",
+    "dev:client": "npm run dev --prefix Client",
+    "build": "npm install --prefix Server && npm install --prefix Client && npm run build --prefix Client && npm install --omit=dev --prefix Server",
+    "build:client": "npm run build --prefix Client",
+    "start": "NODE_ENV=production SERVE_CLIENT=true node Server/server.js",
+    "start:server": "NODE_ENV=production SERVE_CLIENT=true node Server/server.js",
+    "start:prod": "NODE_ENV=production SERVE_CLIENT=true node Server/server.js",
+    "prepare:deploy": "bash Server/scripts/prepare-deploy.sh",
+    "create:admin": "bash Server/scripts/create-admin.sh",
+    "docker:up": "docker compose -f Server/docker-compose.yml --env-file Server/deploy/.env up -d --build",
+    "docker:down": "docker compose -f Server/docker-compose.yml --env-file Server/deploy/.env down",
+    "docker:logs": "docker compose -f Server/docker-compose.yml --env-file Server/deploy/.env logs -f app"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

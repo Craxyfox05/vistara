@@ -1,0 +1,23 @@
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+
+# Node modules
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+*.swp
+*.swo
+
+# Local installers / junk (do not deploy)
+*.msi
+*.exe
+SPA_Development_Plan.xlsx

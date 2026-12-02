@@ -1,0 +1,71 @@
+/* Clean framework structure overrides */
+body {
+  background-color: #f8f9fa !important;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Global root setup for dynamic spacing layouts */
+:root {
+  --sidebar-width: 260px;
+  --sidebar-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* RESPONSIVE SIDEBAR DRAWER OVERRIDES */
+.responsive-sidebar-wrapper {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--sidebar-width);
+  z-index: 1030;
+  background-color: #fff;
+  border-right: 1px solid #dee2e6;
+  transition: var(--sidebar-transition);
+}
+
+/* Mobile backdrop dimming layer */
+.sidebar-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+  z-index: 1025;
+}
+
+/* TABLET & MOBILE VIEWPORT MATRIX RULES (Nidhi's subtask!) */
+@media (max-width: 767.98px) {
+  .responsive-sidebar-wrapper {
+    transform: translateX(-100%); /* Safely tucks sidebar off-screen by default */
+  }
+
+  /* Triggered when state variable flips to true in App.jsx */
+  .responsive-sidebar-wrapper.sidebar-mobile-visible {
+    transform: translateX(0);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  }
+}
+
+/* DESKTOP SIDEBAR VIEWPORT VISIBILITY RULES */
+@media (min-width: 768px) {
+  .responsive-sidebar-wrapper {
+    position: sticky;
+    height: 100vh;
+    flex-shrink: 0;
+  }
+}
+
+/* Helper Utilities to handle dynamic micro-interactions smoothly */
+.transition-all {
+  transition: all 0.2s ease-in-out !important;
+}
+
+.max-vh-75 {
+  max-height: 75vh !important;
+}
